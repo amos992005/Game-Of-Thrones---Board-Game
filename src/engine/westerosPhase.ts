@@ -5,6 +5,7 @@ import type { GameState, HouseId, Track, Unit } from "../types/game";
 import { orderIds, orderSet, type OrderId } from "./planning";
 import { musterUnits } from "./actionPhase";
 import { startPlanning } from "./gameLoop";
+import { finishRoundTen } from "./victory";
 
 const allHouses = housesData.map((h) => h.id);
 const eventById = new Map(
@@ -67,7 +68,23 @@ function take(deck: "I" | "II" | "III", g: GameState) {
 
 /** Reveal the three Westeros cards at the beginning of rounds 2–10. */
 export function advanceWesterosRound(g: GameState): GameState {
-  if (g.round >= 10) return { ...g, phase: "gameOver" };
+  const cleaned: GameState = {
+    ...g,
+    valyrianBladeExhausted: false,
+    areas: Object.fromEntries(
+      Object.entries(g.areas).map(([id, area]) => [
+        id,
+        {
+          ...area,
+          units: area.units.map((unit) =>
+            unit.routed ? { ...unit, routed: false } : unit,
+          ),
+        },
+      ]),
+    ),
+  };
+  if (g.round >= 10) return finishRoundTen(cleaned);
+  g = cleaned;
   const round = g.round + 1;
   const decks = { ...g.decks };
   const discards = {

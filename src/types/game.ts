@@ -3,6 +3,41 @@ export type HouseId =
   "baratheon" | "lannister" | "stark" | "martell" | "greyjoy" | "tyrell";
 export type Track = "ironThrone" | "fiefdoms" | "kingsCourt";
 export type Unit = "footman" | "knight" | "ship" | "siege-engine";
+export type CombatSide = "attacker" | "defender" | "none";
+export type CombatStep =
+  | "support"
+  | "cards"
+  | "abilities"
+  | "blade"
+  | "casualties"
+  | "retreat"
+  | "retreatCasualties"
+  | "aftermath";
+export interface CombatState {
+  area: string;
+  from: string;
+  attacker: HouseId;
+  defender: HouseId | null;
+  attackers: { house: HouseId; type: Unit; routed: boolean }[];
+  attackerOriginal: { house: HouseId; type: Unit; routed: boolean }[];
+  supportAreas: string[];
+  supportIndex: number;
+  supports: Record<string, CombatSide>;
+  cards: Partial<Record<HouseId, string>>;
+  pendingCard: HouseId | null;
+  step: CombatStep;
+  abilityIndex: number;
+  bladeUsed: Partial<Record<HouseId, boolean>>;
+  winner: HouseId | null;
+  neutralWon?: boolean;
+  casualties: Partial<Record<HouseId, number>>;
+  retreatTo?: string;
+  retreatChooser?: HouseId;
+  retreatingHouse?: HouseId;
+  retreatLosses?: number;
+  choices: Record<string, string>;
+  fromPowerToken?: boolean;
+}
 type Icons = 0 | 1 | 2;
 export type Territory = { id: string; name: string; adjacentTo: string[] } & (
   | {
@@ -54,7 +89,12 @@ export interface GameState {
     | "marches"
     | "power"
     | "westeros"
+    | "combat"
     | "gameOver";
+  combat?: CombatState;
+  winner?: HouseId;
+  victoryReason?: "seven-castles" | "round-ten";
+  valyrianBladeExhausted?: boolean;
   turn?: {
     resolvedRaids: string[];
     resolvedMarches: string[];

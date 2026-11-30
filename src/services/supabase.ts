@@ -42,8 +42,63 @@ const snapshot = z
       "marches",
       "power",
       "westeros",
+      "combat",
       "gameOver",
     ]),
+    combat: z
+      .object({
+        area: z.enum(mapData.map((r) => r.id)),
+        from: z.enum(mapData.map((r) => r.id)),
+        attacker: house,
+        defender: house.nullable(),
+        attackers: z.array(
+          z.object({
+            house,
+            type: z.enum(["ship", "footman", "knight", "siege-engine"]),
+            routed: z.boolean(),
+          }),
+        ),
+        attackerOriginal: z.array(
+          z.object({
+            house,
+            type: z.enum(["ship", "footman", "knight", "siege-engine"]),
+            routed: z.boolean(),
+          }),
+        ),
+        supportAreas: z.array(z.string()),
+        supportIndex: natural,
+        supports: z.record(
+          z.string(),
+          z.enum(["attacker", "defender", "none"]),
+        ),
+        cards: z.partialRecord(house, z.string()),
+        pendingCard: house.nullable(),
+        step: z.enum([
+          "support",
+          "cards",
+          "abilities",
+          "blade",
+          "casualties",
+          "retreat",
+          "retreatCasualties",
+          "aftermath",
+        ]),
+        abilityIndex: natural,
+        bladeUsed: z.partialRecord(house, z.boolean()),
+        winner: house.nullable(),
+        neutralWon: z.boolean().optional(),
+        casualties: z.partialRecord(house, natural),
+        retreatTo: z.enum(mapData.map((r) => r.id)).optional(),
+        retreatChooser: house.optional(),
+        retreatingHouse: house.optional(),
+        retreatLosses: natural.optional(),
+        choices: z.record(z.string(), z.string()),
+        fromPowerToken: z.boolean().optional(),
+      })
+      .optional(),
+    winner: house.optional(),
+    victoryReason: z.enum(["seven-castles", "round-ten"]).optional(),
+    valyrianBladeExhausted: z.boolean().optional(),
     turn: z
       .object({
         resolvedRaids: z.array(z.string()),

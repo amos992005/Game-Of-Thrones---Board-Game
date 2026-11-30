@@ -24,13 +24,17 @@ import { areaName } from "../i18n";
 import { territory, useText } from "./shared";
 import type { OrderId } from "../engine/planning";
 import { EventArt } from "./CardArt";
+import { CombatModal } from "./CombatModal";
+import { VictoryModal } from "./VictoryModal";
 
 export function TurnControls({
   g,
   update,
+  onNewCampaign,
 }: {
   g: GameState;
   update: (g: GameState) => void;
+  onNewCampaign?: () => void;
 }) {
   const { t, l, w } = useText();
   const [ravenArea, setRavenArea] = useState("");
@@ -40,7 +44,23 @@ export function TurnControls({
   const [marchCounts, setMarchCounts] = useState<Partial<Record<Unit, number>>>(
     {},
   );
+  const [showVictory, setShowVictory] = useState(true);
   useEffect(() => setEventChoices({}), [g.round]);
+  useEffect(() => {
+    if (g.phase === "gameOver") setShowVictory(true);
+  }, [g.phase]);
+  if (g.phase === "combat") return <CombatModal g={g} update={update} />;
+  if (g.phase === "gameOver")
+    return showVictory ? (
+      <VictoryModal
+        g={g}
+        onDismiss={() => setShowVictory(false)}
+        onNewCampaign={() => {
+          setShowVictory(false);
+          onNewCampaign?.();
+        }}
+      />
+    ) : null;
   const title = (id: string) =>
     [...westerosDecks.I, ...westerosDecks.II, ...westerosDecks.III].find(
       (c) => c.id === id,
@@ -537,11 +557,5 @@ export function TurnControls({
       </>,
     );
   }
-  return box(
-    t("CAMPAIGN COMPLETE", "המערכה הסתיימה"),
-    t("The tenth round is complete.", "הסיבוב העשירי הושלם."),
-    <button onClick={() => update({ ...g, phase: "gameOver" })}>
-      {t("Finish", "סיום")}
-    </button>,
-  );
+  return null;
 }

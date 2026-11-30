@@ -3,6 +3,8 @@ import { mapData } from "../data/mapData";
 import type { GameState, HouseId, Unit } from "../types/game";
 import { orderSet } from "./planning";
 import { advanceActionStep, pendingOrders } from "./gameLoop";
+import { checkVictory } from "./victory";
+import { beginCombat } from "./combat";
 
 const byId = Object.fromEntries(mapData.map((r) => [r.id, r]));
 const ownerAt = (g: GameState, area: string) =>
@@ -134,10 +136,10 @@ export function marchDestinations(g: GameState, from: string) {
   )
     return [];
   const army = g.areas[from].units.some(
-    (u) => u.house === house && u.type !== "ship",
+    (u) => u.house === house && u.type !== "ship" && !u.routed,
   );
   const ships = g.areas[from].units.some(
-    (u) => u.house === house && u.type === "ship",
+    (u) => u.house === house && u.type === "ship" && !u.routed,
   );
   return byId[from].adjacentTo.filter((to) => {
     const type = byId[to]?.type;
@@ -155,8 +157,10 @@ function selectedUnits(
   house: HouseId,
   selection?: MarchSelection,
 ) {
-  const available = g.areas[from].units.filter((u) => u.house === house);
-  if (!available.length) throw new Error("No friendly units to march");
+  const available = g.areas[from].units.filter(
+    (u) => u.house === house && !u.routed,
+  );
+  if (!available.length) throw new Error("No unrouted friendly units to march");
   if (!selection) return available;
   const chosen: typeof available = [];
   for (const [type, count] of Object.entries(selection) as [Unit, number][]) {
@@ -203,44 +207,38 @@ export function march(
   if (combat && g.turn?.combatUsed.includes(from))
     throw new Error("Only one combat is allowed per March order");
   const remaining = source.units.filter((u) => !units.includes(u));
-  const modifier =
-    Number(
-      orderSet[g.orders[from]].modifier.replace("+", "").replace("−", "-"),
-    ) || 0;
-  let won = true;
-  const areas = { ...g.areas, [from]: { ...source, units: remaining } };
-  if (combat) {
-    const attack = units.reduce((n, u) => n + strength(u.type), 0) + modifier;
-    const defenders = dest.units.filter((u) => u.house !== house);
-    const defenseOrder =
-      orderKind(g, to) === "defense"
-        ? Number(orderSet[g.orders[to]].modifier.replace("+", "")) || 1
-        : 0;
-    const defense =
-      defenders.reduce((n, u) => n + strength(u.type), 0) +
-      defenseOrder +
-      dest.garrison +
-      dest.neutralForce;
-    won = attack > defense;
-    if (!won) areas[from] = { ...source, units: source.units };
-    areas[to] = {
-      ...dest,
-      units: won
-        ? [...dest.units.filter((u) => u.house === house), ...units]
-        : dest.units,
-      controlToken: won ? house : dest.controlToken,
-      garrison: won ? 0 : dest.garrison,
-      neutralForce: won ? 0 : dest.neutralForce,
-    };
-  } else areas[to] = { ...dest, units: [...dest.units, ...units] };
-  const sourceAfter = areas[from];
-  let houses = g.houses;
   if (
-    won &&
+    combat &&
     mover.type === "land" &&
     remaining.length === 0 &&
-    !mover.houseHome
-  ) {
+    !mover.houseHome &&
+    source.controlToken !== house &&
+    leavePowerToken === undefined
+  )
+    throw new Error("Choose whether to leave a Power token behind");
+  if (combat && leavePowerToken && g.houses[house].power < 1)
+    throw new Error("No Power token available to leave");
+  if (combat) {
+    const started = beginCombat(
+      g,
+      from,
+      to,
+      house,
+      units,
+      source.controlToken === house || leavePowerToken === true,
+    );
+    if (started.combat && leavePowerToken && source.controlToken !== house)
+      started.combat.choices.sourcePowerSpent = "yes";
+    return started;
+  }
+  const areas = {
+    ...g.areas,
+    [from]: { ...source, units: remaining },
+    [to]: { ...dest, units: [...dest.units, ...units] },
+  };
+  const sourceAfter = areas[from];
+  let houses = g.houses;
+  if (mover.type === "land" && remaining.length === 0 && !mover.houseHome) {
     if (sourceAfter.controlToken === house) {
       areas[from] = { ...sourceAfter, controlToken: house };
     } else {
@@ -257,7 +255,7 @@ export function march(
       } else areas[from] = { ...sourceAfter, controlToken: null };
     }
   }
-  if (won && target.type === "land")
+  if (target.type === "land")
     for (const port of mapData.filter(
       (r) => r.type === "port" && r.parentLand === to,
     )) {
@@ -282,11 +280,12 @@ export function march(
     areas,
     turn: {
       ...turn,
-      combatUsed: combat ? [...turn.combatUsed, from] : turn.combatUsed,
+      combatUsed: turn.combatUsed,
     },
   };
   next = withResolved(next, "march", from);
-  return after(next);
+  if (target.type === "land") next = checkVictory(next, house);
+  return next.phase === "gameOver" ? next : after(next);
 }
 
 export function passMarch(g: GameState, area: string): GameState {

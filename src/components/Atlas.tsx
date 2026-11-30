@@ -195,7 +195,7 @@ function Table({ toggle }: { toggle: () => void }) {
           </span>
         </div>
         <Guide g={g} decision={decision} choose={choose} />
-        <TurnControls g={g} update={replace} />
+        <TurnControls g={g} update={replace} onNewCampaign={() => M("setup")} />
         <div className="tableGrid">
           <div className="stack">
             <Board

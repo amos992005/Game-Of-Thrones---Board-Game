@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createGame } from "../src/engine/setup";
+import { autoResolveCombat } from "../src/engine/combat";
 import { legalOrders, occupied, placeOrder } from "../src/engine/planning";
 import {
   revealOrders,
@@ -61,7 +62,9 @@ test("marching moves units and captures a weak neutral territory", () => {
       "the-stony-shore": { ...g0.areas["the-stony-shore"], neutralForce: 2 },
     },
   };
-  const next = march(g, "winterfell", "the-stony-shore", undefined, false);
+  const next = autoResolveCombat(
+    march(g, "winterfell", "the-stony-shore", undefined, false),
+  );
   assert.equal(
     next.areas.winterfell.units.filter((u) => u.house === "stark").length,
     0,
