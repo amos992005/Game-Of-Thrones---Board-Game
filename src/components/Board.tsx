@@ -324,7 +324,7 @@ export function Board({
                           : "transparent"
                   }
                   className={live ? "legal" : ""}
-                  fillOpacity={live ? 0.14 : current ? 0.05 : 0.035}
+                  fillOpacity={live ? 0.07 : current ? 0.05 : 0.035}
                   stroke={
                     live && r.type === "land"
                       ? "#d9a63f"
