@@ -11,6 +11,7 @@ import {
 } from "../engine/gameLoop";
 import {
   marchDestinations,
+  musterDestinations,
   passMarch,
   raidTargets,
   resolvePower,
@@ -26,6 +27,7 @@ import type { OrderId } from "../engine/planning";
 import { EventArt } from "./CardArt";
 import { CombatModal } from "./CombatModal";
 import { VictoryModal } from "./VictoryModal";
+import type { ActionCue } from "./ActionAnimationOverlay";
 
 export function TurnControls({
   g,
@@ -33,7 +35,7 @@ export function TurnControls({
   onNewCampaign,
 }: {
   g: GameState;
-  update: (g: GameState) => void;
+  update: (g: GameState, cue?: Omit<ActionCue, "id">) => void;
   onNewCampaign?: () => void;
 }) {
   const { t, l, w } = useText();
@@ -232,7 +234,7 @@ export function TurnControls({
           `${area(from)} resolves next for ${actor ? w(actor) : "?"}.`,
           `${area(from)} נפתר/ת כעת עבור הבית הבא.`,
         ),
-        <button onClick={() => update(resolveRaid(g, from, target))}>
+        <button onClick={() => update(resolveRaid(g, from, target), { kind: "raid", house: actor ?? g.player, from, to: target })}>
           {target
             ? t("Resolve bot raid", "פתרו פשיטת בוט")
             : t("Pass bot raid", "דלגו על פשיטת הבוט")}
@@ -248,7 +250,7 @@ export function TurnControls({
       ),
       <>
         {targets.map((id) => (
-          <button key={id} onClick={() => update(resolveRaid(g, from, id))}>
+          <button key={id} onClick={() => update(resolveRaid(g, from, id), { kind: "raid", house: actor ?? g.player, from, to: id })}>
             {area(id)}
           </button>
         ))}
@@ -339,7 +341,7 @@ export function TurnControls({
             key={id}
             onClick={() => {
               try {
-                update(march(g, from, id, selection));
+                update(march(g, from, id, selection), { kind: "march", house: g.player, from, to: id });
                 setMarchCounts({});
               } catch (error) {
                 if (
@@ -353,7 +355,7 @@ export function TurnControls({
                     ),
                   );
                   try {
-                    update(march(g, from, id, selection, leave));
+                    update(march(g, from, id, selection, leave), { kind: "march", house: g.player, from, to: id });
                   } catch (retryError) {
                     alert(
                       retryError instanceof Error
@@ -398,6 +400,9 @@ export function TurnControls({
         r.castleType !== "none" &&
         actor === g.player;
     const units: Unit[] = ["footman", "knight", "siege-engine"];
+    const shipDestinationChoices = canMuster
+      ? [1, 2].flatMap((count) => musterDestinations(g, g.player, from, count).map((destination) => ({ destination, count })))
+      : [];
     if (actor !== g.player)
       return box(
         t("CONSOLIDATE POWER", "ביסוס כוח"),
@@ -435,6 +440,15 @@ export function TurnControls({
               {w(unit)}
             </button>
           ))}
+        {shipDestinationChoices.map(({ destination, count }) => (
+          <button
+            key={`ship-${count}-${destination}`}
+            onClick={() => update(resolvePower(g, from, "muster", "ship", count, destination))}
+          >
+            {count === 1 ? t("Muster ship to: ", "גייסו ספינה אל: ") : t(`Muster ${count} ships to: `, `גייסו ${count} ספינות אל: `)}
+            {areaName(l, territory(destination))}
+          </button>
+        ))}
       </>,
     );
   }

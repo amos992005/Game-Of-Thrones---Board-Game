@@ -23,6 +23,7 @@ import geometry from "../data/geometry.json";
 import { areaName } from "../i18n";
 import type { GameState } from "../types/game";
 import { useText, territory, owner, palette, units } from "./shared";
+import { ActionAnimationOverlay, ActionBanner, type ActionCue, type ActionSpeed } from "./ActionAnimationOverlay";
 const geo = geometry as Record<
   string,
   {
@@ -77,8 +78,14 @@ export function Board({
   onSelect,
   onPreview,
   decision,
+  action,
+  actionSpeed,
+  onActionSpeedChange,
 }: {
   decision: MapDecision;
+  action: ActionCue | null;
+  actionSpeed: ActionSpeed;
+  onActionSpeedChange: (speed: ActionSpeed) => void;
   onPreview: (id: string) => void;
   g: GameState;
   selected: string;
@@ -160,6 +167,7 @@ export function Board({
           {t("Details", "פרטים")} <ChevronDown size={12} />
         </button>
       </div>
+      <ActionBanner cue={action} speed={actionSpeed} onSpeedChange={onActionSpeedChange} />
       <div className="mapField" dir="ltr">
         <svg
           ref={svg}
@@ -542,6 +550,7 @@ export function Board({
                 </g>
               );
             })}
+            <ActionAnimationOverlay cue={action} speed={actionSpeed} />
           </g>
         </svg>
         <div className="mapPlate">

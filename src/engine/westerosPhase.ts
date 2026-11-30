@@ -634,6 +634,7 @@ export function westerosMuster(
   area: string,
   unit: Unit,
   count: number,
+  destination?: string,
 ) {
   if (
     g.phase !== "westeros" ||
@@ -642,5 +643,5 @@ export function westerosMuster(
     )
   )
     throw new Error("No active Mustering event");
-  return musterUnits(g, house, area, unit, count);
+  return musterUnits(g, house, area, unit, count, destination);
 }

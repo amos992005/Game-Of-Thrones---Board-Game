@@ -95,6 +95,7 @@ test("Raid on enemy Consolidate Power steals one Power from each house", () => {
   const next = resolveRaid(g, "ironmans-bay", "the-golden-sound");
   assert.equal(next.houses.greyjoy.power, g.houses.greyjoy.power + 1);
   assert.equal(next.houses.lannister.power, g.houses.lannister.power - 1);
+  assert.equal(next.orders["the-golden-sound"], undefined);
 });
 
 test("land Consolidate Power applies one plus crowns and advances to the Westeros draw", () => {

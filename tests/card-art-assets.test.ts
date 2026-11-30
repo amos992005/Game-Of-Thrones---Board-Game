@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
@@ -52,6 +53,7 @@ function assertRasterAsset(publicUrl: string) {
   }
   assert.equal(bytes.subarray(-2).toString("hex"), "ffd9", `Truncated JPEG: ${publicUrl}`);
   assert.ok(!bytes.toString("ascii", 0, 128).toLowerCase().includes("<html"), `HTML response saved as art: ${publicUrl}`);
+  return createHash("sha256").update(bytes).digest("hex");
 }
 
 test("all 42 House cards resolve to valid local raster art", () => {
@@ -68,4 +70,15 @@ test("every Westeros event type resolves to valid local raster art", () => {
 test("all nine Wildling cards resolve to valid local raster art", () => {
   assert.equal(wildlings.length, 9);
   for (const card of wildlings) assertRasterAsset(wildlingCardArtPath(card.id));
+});
+
+test("all 66 card images have unique SHA-256 hashes", () => {
+  const urls = [
+    ...housesData.flatMap((house) => house.cards.map((card) => houseCardArtPath(card.id))),
+    ...allWesteros.map(westerosCardArtPath),
+    ...wildlings.map((card) => wildlingCardArtPath(card.id)),
+  ];
+  const hashes = urls.map(assertRasterAsset);
+  assert.equal(urls.length, 66);
+  assert.equal(new Set(hashes).size, 66, "Card art contains duplicate file content");
 });

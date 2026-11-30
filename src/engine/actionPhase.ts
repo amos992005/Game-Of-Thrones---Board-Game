@@ -122,7 +122,12 @@ export function resolveRaid(
         power: Math.min(20, houses[actor].power + 1),
       },
     };
-  return after(withResolved({ ...g, houses }, "raid", area));
+  let orders = g.orders;
+  if (target && victim) {
+    orders = { ...g.orders };
+    delete orders[target];
+  }
+  return after(withResolved({ ...g, houses, orders }, "raid", area));
 }
 
 export type MarchSelection = Partial<Record<Unit, number>>;
@@ -304,12 +309,35 @@ const pool: Record<Unit, number> = {
   ship: 6,
   "siege-engine": 2,
 };
+export function musterDestinations(
+  g: GameState,
+  house: HouseId,
+  area: string,
+  count = 1,
+): string[] {
+  const site = byId[area];
+  if (!site || site.type !== "land" || ownerAt(g, area) !== house || site.castleType === "none") return [];
+  const availablePoints = site.castleType === "stronghold" ? 2 : 1;
+  if (count > availablePoints) return [];
+  const ownedShips = Object.values(g.areas).flatMap((entry) => entry.units).filter((unit) => unit.house === house && unit.type === "ship").length;
+  if (!Number.isInteger(count) || count < 1 || ownedShips + count > pool.ship) return [];
+  return site.adjacentTo.filter((destination) => {
+    const region = byId[destination];
+    if (region?.type === "sea")
+      return !g.areas[destination].units.some((unit) => unit.house !== house) &&
+        (!g.areas[destination].controlToken || g.areas[destination].controlToken === house);
+    return count === 1 && region?.type === "port" && region.parentLand === area &&
+      !g.areas[destination].units.some((unit) => unit.type === "ship");
+  });
+}
+
 function muster(
   g: GameState,
   house: HouseId,
   area: string,
   unit: Unit,
   count: number,
+  destination?: string,
 ): GameState {
   const r = byId[area];
   if (!r || r.type !== "land" || ownerAt(g, area) !== house)
@@ -326,19 +354,18 @@ function muster(
   if (!points) throw new Error("Mustering requires a Castle or Stronghold");
   if (unit === "ship") {
     if (count > points) throw new Error("Muster points exceeded");
-    const destination =
-      r.adjacentTo.find((id) => byId[id]?.type === "port") ??
-      r.adjacentTo.find((id) => byId[id]?.type === "sea");
-    if (!destination)
-      throw new Error("No adjacent sea or port can receive the ship");
+    const legalDestinations = musterDestinations(g, house, area, count);
+    const target = destination ?? legalDestinations[0];
+    if (!target || !legalDestinations.includes(target))
+      throw new Error("Choose a legal adjacent sea or connected port");
     return {
       ...g,
       areas: {
         ...g.areas,
-        [destination]: {
-          ...g.areas[destination],
+        [target]: {
+          ...g.areas[target],
           units: [
-            ...g.areas[destination].units,
+            ...g.areas[target].units,
             ...Array.from({ length: count }, () => ({
               house,
               type: "ship" as const,
@@ -377,6 +404,7 @@ export function resolvePower(
   choice: "power" | "muster" = "power",
   unit?: Unit,
   count = 1,
+  destination?: string,
 ): GameState {
   if (
     g.phase !== "power" ||
@@ -402,7 +430,7 @@ export function resolvePower(
     choice === "muster"
   ) {
     if (!unit) throw new Error("Choose a unit to muster");
-    g = muster(g, house, area, unit, count);
+    g = muster(g, house, area, unit, count, destination);
   } else if (gain)
     g = {
       ...g,
@@ -422,8 +450,9 @@ export function musterUnits(
   area: string,
   unit: Unit,
   count: number,
+  destination?: string,
 ) {
-  return muster(g, house, area, unit, count);
+  return muster(g, house, area, unit, count, destination);
 }
 
 /** Deterministic bots seek safe valuable land before passing; only one march order is spent. */

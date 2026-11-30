@@ -1,10 +1,12 @@
 import { EventGallery } from "./Cards";
+import { HousePowerReadout, PlayerPowerBadge } from "./PowerHud";
+import { ActionBanner, inferActionCue, type ActionCue, type ActionSpeed } from "./ActionAnimationOverlay";
 import { TurnControls } from "./TurnControls";
 import { UnitPiece } from "./BoardPieces";
 import { Guide, OrderPicker } from "./Planning";
 import { planningDecision, occupied, placeOrder } from "../engine/planning";
 import { RealmLedger } from "./RealmLedger";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import {
   Crown,
@@ -75,7 +77,34 @@ function Table({ toggle }: { toggle: () => void }) {
   const [sel, S] = useState("winterfell"),
     [preview, P] = useState(""),
     [modal, M] = useState(""),
-    [h, H] = useState<HouseId>("stark");
+    [h, H] = useState<HouseId>("stark"),
+    [actionCue, setActionCue] = useState<ActionCue | null>(null),
+    [actionSpeed, setActionSpeed] = useState<ActionSpeed>("normal");
+  const cueTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const actionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (cueTimer.current) clearTimeout(cueTimer.current);
+    if (actionTimer.current) clearTimeout(actionTimer.current);
+  }, []);
+  function updateGame(next: GameState, hint?: Omit<ActionCue, "id">) {
+    const inferred = inferActionCue(g, next);
+    const candidate = hint ? { id: `${hint.kind}-${Date.now()}`, ...hint } : inferred;
+    const cue = next.combat && !g.combat && candidate?.kind === "march"
+      ? { ...candidate, kind: "combat" as const }
+      : candidate;
+    if (!cue) {
+      replace(next);
+      return;
+    }
+    if (cueTimer.current) clearTimeout(cueTimer.current);
+    if (actionTimer.current) clearTimeout(actionTimer.current);
+    setActionCue(cue);
+    const fast = actionSpeed === "fast";
+    if (cue.kind === "combat") {
+      actionTimer.current = setTimeout(() => replace(next), fast ? 220 : 520);
+    } else replace(next);
+    cueTimer.current = setTimeout(() => setActionCue((current) => current?.id === cue.id ? null : current), fast ? 520 : 1400);
+  }
   const inspect = (id: HouseId) => {
     H(id);
     M("houses");
@@ -188,18 +217,24 @@ function Table({ toggle }: { toggle: () => void }) {
               </span>
             ))}
           </div>
-          <span className="playerSeat">
-            <Sigil id={g.player} size={20} />
-            {t("Playing as House ", "משחקים בבית ")}
-            {w(g.player)}
-          </span>
+          <div className="campaignHudRight">
+            <span className="playerSeat">
+              <Sigil id={g.player} size={20} />
+              {t("Playing as House ", "משחקים בבית ")}
+              {w(g.player)}
+            </span>
+            <PlayerPowerBadge g={g} />
+          </div>
         </div>
         <Guide g={g} decision={decision} choose={choose} />
-        <TurnControls g={g} update={replace} onNewCampaign={() => M("setup")} />
+        <TurnControls g={g} update={updateGame} onNewCampaign={() => M("setup")} />
         <div className="tableGrid">
           <div className="stack">
             <Board
               g={g}
+              action={actionCue}
+              actionSpeed={actionSpeed}
+              onActionSpeedChange={setActionSpeed}
               selected={sel}
               decision={decision}
               onSelect={choose}
@@ -241,6 +276,7 @@ function Table({ toggle }: { toggle: () => void }) {
                     ) : (
                       <small>{t("BOT", "בוט")}</small>
                     )}
+                    <HousePowerReadout g={g} house={id} />
                     <ChevronRight size={14} />
                   </button>
                 ))}

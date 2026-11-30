@@ -668,6 +668,30 @@ h4 em {
   background: #2f2e22;
   font-size: 8px;
 }
+.housePowerReadout {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  color: #a9a48f;
+  font: 9px Inter, sans-serif;
+  white-space: nowrap;
+}
+.housePowerReadout > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border: 1px solid #58503b;
+  border-radius: 4px;
+  background: #191b17;
+}
+.housePowerReadout .housePowerAvailable {
+  color: #f0d181;
+  border-color: #927941;
+}
+.housePowerReadout svg { color: #e4c06b; }
 .tablist button {
   font-size: 11px;
   padding: 4px 8px;
@@ -1101,6 +1125,44 @@ dialog::backdrop {
   font-size: 13px;
   color: #eaddbd;
 }
+.campaignHudRight {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.playerPowerBadge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 10px;
+  border: 1px solid #b9954c;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #3c321c, #1c1b14 72%);
+  box-shadow: 0 0 0 1px #e5c97722, 0 4px 14px #0008, inset 0 1px #f3dd9c33;
+  color: #f2e2b9;
+  cursor: help;
+}
+.powerBadgeEmblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #e7c774;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #fff0b3, #be9847 60%, #67502a);
+  box-shadow: inset 0 0 5px #fff8c477, 0 0 10px #deb95555;
+}
+.powerBadgeEmblem > i { position: absolute; opacity: .35; }
+.powerBadgeEmblem > svg { z-index: 1; width: 16px; color: #382810; fill: #f1d384; }
+.powerAvailable { display: grid; line-height: 1; text-align: center; }
+.powerAvailable b { color: #fff0b6; font: 700 23px/1 Cinzel, serif; text-shadow: 0 0 9px #f1d48977; }
+.powerAvailable small { margin-top: 3px; color: #d7bd7f; font-size: 8px; letter-spacing: .12em; }
+.powerOtherCounts { display: grid; gap: 3px; padding-inline-start: 8px; border-inline-start: 1px solid #7c673a; color: #c9c1aa; font-size: 9px; }
+.powerOtherCounts span { display: flex; gap: 5px; justify-content: space-between; }
+.powerOtherCounts b { color: #efd795; }
 .guide {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -1987,3 +2049,98 @@ dialog:has(.cardGallery) {
 .victoryModal{width:min(760px,95vw);text-align:center;border-color:#d0b66e;background:radial-gradient(ellipse at top,#393222,#151a17 65%)}.victoryCrown{font-size:45px;line-height:1;color:#e8cb79;text-shadow:0 0 25px #f5c96455}.victoryModal h2{font-size:36px;margin:4px}.victoryHouse{display:flex;align-items:center;justify-content:center;gap:12px;font:600 22px Cinzel,serif;color:#efda9c}.victoryModal>p{font-size:13px;color:#d4c9ae}.victoryStandings{margin:18px auto;max-width:650px;border:1px solid #716140;border-radius:8px;overflow:hidden}.victoryRow{display:grid;grid-template-columns:2fr repeat(4,1fr);align-items:center;gap:6px;padding:8px 10px;border-top:1px solid #ffffff12;font-size:12px}.victoryRow>span:first-child{display:flex;align-items:center;gap:7px;text-align:left}.victoryLabels{font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:#cdbb86;background:#ffffff0a;border:0}.victoryRow.champion{background:#dfc46b18;color:#f1d98e}.victoryTerritories{border-top:1px solid #635637;padding-top:12px;text-align:left;font-size:11px;color:#e0d4b7}.victoryTerritories>strong{color:#e7ce8a}.victoryTerritories>div{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.victoryTerritories span{padding:4px 7px;background:#ffffff0a;border-radius:4px}.victoryModal footer{display:flex;justify-content:center;gap:10px;margin-top:18px}
 @media(max-width:640px){.combatBackdrop{padding:7px}.combatArena,.victoryModal{max-height:96vh;padding:14px}.combatSides{grid-template-columns:1fr;gap:8px}.combatVersus{font-size:11px}.combatSide{padding:9px}.combatHeader h2{font-size:21px}.combatFooter{flex-direction:column}.victoryRow{grid-template-columns:1.6fr repeat(4,.7fr);font-size:10px;padding:7px 5px}.victoryLabels{font-size:7px}.victoryModal footer{flex-direction:column}}
 .combatAfterCard{display:flex;align-items:center;gap:8px}.combatAfterCard .portraitArt{position:relative;inset:auto;z-index:auto;width:54px;height:44px;object-fit:cover;object-position:center top;border-radius:3px}
+
+/* ── Live map action storytelling ─────────────────────────────── */
+.mapPanel { position: relative; }
+.actionBanner {
+  position: absolute;
+  z-index: 20;
+  top: 58px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(94%, 760px);
+  padding: 9px 12px;
+  border: 1px solid #d7b765;
+  border-radius: 9px;
+  color: #f4e4ba;
+  background: linear-gradient(120deg, #302819f5, #171a16f5 72%);
+  box-shadow: 0 8px 30px #000c, inset 0 1px #fff3;
+  transform: translateX(-50%);
+  animation: action-banner-in .24s ease-out both;
+  pointer-events: auto;
+}
+.actionHouse {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #a58b50;
+  border-radius: 7px;
+  background: #11140f;
+}
+.actionOrderIcon { flex: 0 0 auto; color: #e8c975; }
+.actionBannerCopy { display: grid; min-width: 160px; gap: 2px; }
+.actionBannerCopy strong { font: 600 12px/1.25 var(--title); }
+.actionBannerCopy small { color: #b6a879; font-size: 9px; }
+.actionSpeed { display: flex; gap: 3px; margin-inline-start: 4px; }
+.actionSpeed button {
+  padding: 4px 6px;
+  border: 1px solid #655538;
+  border-radius: 4px;
+  background: #252319;
+  color: #bbb39e;
+  font-size: 9px;
+}
+.actionSpeed button[aria-pressed="true"] { color: #211a0d; background: #d9bb72; border-color: #efda9f; }
+.actionBanner.speedFast { animation-duration: .14s; }
+.mapActionFx { color: #fff0a8; overflow: visible; }
+.mapActionFx path { vector-effect: non-scaling-stroke; }
+.marchGlow {
+  fill: none;
+  stroke: #ffe288;
+  stroke-width: 5;
+  stroke-dasharray: 14 8;
+  filter: drop-shadow(0 0 7px #fff1a9);
+  animation: march-dashes .32s linear infinite;
+}
+.movingUnit { fill: #fff1bd; filter: drop-shadow(0 0 5px #d9ad44); }
+.destinationPulse, .powerPulse {
+  fill: none;
+  stroke: #ffdc79;
+  stroke-width: 4;
+  filter: drop-shadow(0 0 7px #f8c94b);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: destination-pulse .82s ease-out 2;
+}
+.clashGlyph { font: 40px serif; fill: #ffe8a4; stroke: #53251a; stroke-width: 1.5px; filter: drop-shadow(0 0 8px #ff4a2c); animation: clash-pop .48s ease-out both; }
+.raidSlash { fill: none; stroke: #ff6845; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 8px #ff351d); animation: slash-in .38s ease-out forwards; }
+.raidBurst { font: 34px sans-serif; filter: drop-shadow(0 0 8px #ff4b24); animation: clash-pop .45s ease-out both; }
+.powerPulse { stroke: #ffd75e; }
+.floatingPower, .musterGlyph { fill: #ffe99a; font: 700 18px var(--title); paint-order: stroke; stroke: #443316; stroke-width: 3px; filter: drop-shadow(0 0 7px #ffcd47); animation: float-up .9s ease-out both; }
+.musterPulse { stroke: #bfe9c0; }
+.musterGlyph { fill: #e5f5d4; }
+.actionFxLabel { fill: #f8e9bd; font: 700 10px Inter,sans-serif; letter-spacing: .15em; paint-order: stroke; stroke: #171710; stroke-width: 3px; }
+.mapActionFast .marchGlow { animation-duration: .16s; }
+.mapActionFast .destinationPulse { animation-duration: .42s; }
+@keyframes action-banner-in { from { opacity: 0; filter: blur(5px); translate: 0 -8px; } to { opacity: 1; filter: blur(0); translate: 0 0; } }
+@keyframes march-dashes { to { stroke-dashoffset: -22; } }
+@keyframes destination-pulse { 0% { opacity: .9; scale: .42; } 100% { opacity: 0; scale: 1.8; } }
+@keyframes clash-pop { 0% { opacity: 0; scale: .3; } 65% { opacity: 1; scale: 1.25; } 100% { opacity: 1; scale: 1; } }
+@keyframes slash-in { to { stroke-dashoffset: 0; } }
+@keyframes float-up { from { opacity: 0; translate: 0 10px; } 18% { opacity: 1; } to { opacity: 0; translate: 0 -35px; } }
+@media (max-width: 720px) {
+  .actionBanner { top: 54px; gap: 6px; padding: 7px; }
+  .actionBannerCopy { min-width: 0; max-width: 38vw; }
+  .actionBannerCopy strong { font-size: 10px; }
+  .actionSpeed button { padding: 4px; }
+  .housePowerReadout { gap: 2px; font-size: 8px; }
+  .housePowerReadout > span { padding: 2px; }
+}
+.shatterOrderToken { transform-box: fill-box; transform-origin: center; animation: token-shatter .48s ease-out both; }
+.shatterOrderToken circle { fill: #51221b; stroke: #ff8760; stroke-width: 3; filter: drop-shadow(0 0 6px #ff351d); }
+.shatterOrderToken path { fill: none; stroke: #ffd3a8; stroke-width: 2.5; }
+@keyframes token-shatter { 0% { opacity: 1; scale: 1; rotate: 0deg; } 40% { opacity: 1; scale: 1.3; rotate: -12deg; } 100% { opacity: 0; scale: .2; rotate: 32deg; } }
