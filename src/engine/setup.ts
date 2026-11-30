@@ -46,6 +46,7 @@ export function createGame(
       .map((h) => h.id);
   return {
     version: 2,
+    orders: {},
     ...session(player, bots, seed),
     round: 1,
     phase: "planning",

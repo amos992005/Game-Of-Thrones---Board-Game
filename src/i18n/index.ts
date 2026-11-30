@@ -36,8 +36,10 @@ export const words = {
 } as const;
 export const word = (l: Lang, k: keyof typeof words) =>
   words[k][l === "en" ? 0 : 1];
-export const areaName = (l: Lang, r: { id: string; name: string }) =>
-  l === "en" ? r.name : heAreas[r.id];
+export const areaName = (
+  l: Lang,
+  r: { id: string; name: string; nameHe?: string },
+) => (l === "en" ? r.name : (r.nameHe ?? heAreas[r.id]));
 export const cardName = (l: Lang, c: HouseCard) =>
   l === "en" ? c.name : heCards[c.id].name;
 export const ability = (l: Lang, c: HouseCard) =>
@@ -71,12 +73,12 @@ export const lore: Record<HouseId, [string, string, string, string]> = {
     "Growing Strong",
     "מתחזקים בצמיחתנו",
     "Highgarden rules the fertile lands of the Reach.",
-    "רמות־גן חולשת על אדמות המישור הפוריות.",
+    "רמות גנים חולשת על אדמות המישור הפוריות.",
   ],
   martell: [
     "Unbowed, Unbent, Unbroken",
     "לא נכנעים, לא כורעים, לא נשברים",
     "Princes of Dorne, seated at Sunspear.",
-    "נסיכי דורן, שמושבם בחנית שמש.",
+    "נסיכי דורן, שמושבם בסאנספיר.",
   ],
 };

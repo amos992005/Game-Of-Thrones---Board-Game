@@ -1,3 +1,4 @@
+import { HouseFace } from "./Cards";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { X, HardDrive, Cloud, FileJson, Plus } from "lucide-react";
 import type { GameState, Bot, HouseId } from "../types/game";
@@ -13,9 +14,8 @@ import {
   exportJSON,
   importJSON,
 } from "../services/supabase";
-import { lore, cardName, ability } from "../i18n";
+import { lore } from "../i18n";
 import { housesData } from "../data/housesData";
-import { westerosDecks, wildlings } from "../data/westerosData";
 export function Dialog({
   title,
   close,
@@ -38,7 +38,11 @@ export function Dialog({
     <dialog
       aria-label={title}
       ref={ref}
-      onCancel={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }}
       onClick={(e) => {
         if (e.target === ref.current) close();
       }}
@@ -370,76 +374,17 @@ export function HouseBook({ g, initial }: { g: GameState; initial: HouseId }) {
               : t("Discarded cards", "קלפים מושלכים")}{" "}
             · {g.houses[id][k].length}
           </h3>
-          {g.houses[id][k].map((cid) => {
-            const c = h.cards.find((c) => c.id === cid)!;
-            return (
-              <details key={cid}>
-                <summary>
-                  {cardName(l, c)} <b>{c.combatStrength}</b>
-                </summary>
-                <p>
-                  {ability(l, c) || t("No text ability.", "ללא יכולת טקסט.")} ·{" "}
-                  {t("Swords", "חרבות")}: {c.swords} ·{" "}
-                  {t("Fortifications", "ביצורים")}: {c.fortifications}
-                </p>
-              </details>
-            );
-          })}
+          <div className="cardGallery">
+            {g.houses[id][k].map((cid) => (
+              <HouseFace
+                key={cid}
+                c={h.cards.find((c) => c.id === cid)!}
+                house={id}
+              />
+            ))}
+          </div>
         </div>
       ))}
-    </>
-  );
-}
-export function Library() {
-  const { l, t } = useText();
-  const [deck, D] = useState<"I" | "II" | "III" | "wildling">("I");
-  return (
-    <>
-      <div className="actions">
-        {(["I", "II", "III", "wildling"] as const).map((k) => (
-          <button
-            key={k}
-            className={deck === k ? "active" : ""}
-            onClick={() => D(k)}
-          >
-            {k === "wildling"
-              ? t("Wildlings", "פראים")
-              : t("Deck ", "חפיסה ") + k}
-          </button>
-        ))}
-      </div>
-      {deck === "wildling"
-        ? wildlings.map((c) => (
-            <details key={c.id}>
-              <summary>{c.title[l]}</summary>
-              {(["lowest", "others", "highest"] as const).map((k, i) => (
-                <p key={k}>
-                  <strong>
-                    {
-                      [
-                        t("Lowest bidder", "ההצעה הנמוכה"),
-                        t("Everyone else", "כל השאר"),
-                        t("Highest bidder", "ההצעה הגבוהה"),
-                      ][i]
-                    }
-                    :
-                  </strong>{" "}
-                  {c[k].text[l]}
-                </p>
-              ))}
-            </details>
-          ))
-        : westerosDecks[deck].map((c) => (
-            <details key={c.id}>
-              <summary>
-                {c.title[l]} <b>×{c.count}</b>
-              </summary>
-              <p>
-                {c.description[l]} · {t("Wildling icons", "סמלי פראים")}:{" "}
-                {c.wildlingIcons}
-              </p>
-            </details>
-          ))}
     </>
   );
 }

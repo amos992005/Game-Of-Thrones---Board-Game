@@ -747,8 +747,7 @@ dialog {
   color: var(--ink);
 }
 dialog::backdrop {
-  background: #090d0ad4;
-  backdrop-filter: blur(4px);
+  background: #090d0ae8;
 }
 .dialogbody {
   padding: 18px;
@@ -1034,4 +1033,828 @@ dialog::backdrop {
 .zoom,
 .compassRose {
   z-index: 2;
+}
+
+/* ── Guided campaign banner ─────────────────────────────────────── */
+.campaignStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 14px 0 10px;
+}
+.phaseTrail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.phaseTrail span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px 6px 8px;
+  border: 1px solid #46483a;
+  border-radius: 999px;
+  background: #1d211e;
+  color: #b9bba9;
+  font-size: 12.5px;
+}
+.phaseTrail span + span:before {
+  content: "➔";
+  order: -1;
+  margin-inline-start: -12px;
+  color: #6d6f5c;
+}
+.phaseTrail b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid #6a6a52;
+  font-size: 11px;
+  color: #cbbf9a;
+}
+.phaseTrail span.now {
+  border-color: #c6a66a;
+  background: linear-gradient(#453719, #2b2618);
+  color: #f6e6bf;
+  box-shadow:
+    0 0 0 1px #c6a66a44,
+    0 4px 14px #0006;
+}
+.phaseTrail span.now b {
+  background: #d9b873;
+  border-color: #f0d9a2;
+  color: #221d12;
+}
+.playerSeat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid #4c4634;
+  border-radius: 999px;
+  background: #201f18;
+  font-size: 13px;
+  color: #eaddbd;
+}
+.guide {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  margin-block-end: 16px;
+  border: 1px solid #6d5a33;
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 0% 0%, #4b3c1a55, transparent 60%),
+    linear-gradient(160deg, #292619, #1c1d17 70%);
+  box-shadow:
+    inset 0 0 0 1px #c6a66a22,
+    0 8px 24px #0006;
+}
+.guideSeal {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid #c6a66a;
+  background: radial-gradient(circle at 35% 30%, #4a3b1d, #211d13);
+  color: #ecd39a;
+}
+.guide label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  color: #c2a878;
+}
+.guide label i {
+  width: 22px;
+  height: 1px;
+  background: #6d5a33;
+}
+.guide h2 {
+  margin: 4px 0 3px;
+  font-size: 19px;
+  color: #f7e8c4;
+}
+.guide p {
+  margin: 0;
+  color: #cfc9b3;
+  font-size: 13.5px;
+  max-width: 74ch;
+}
+.guideAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border: 1px solid #d9b873;
+  border-radius: 8px;
+  background: linear-gradient(#d9b873, #b8934c);
+  color: #241d10;
+  font-weight: 600;
+}
+.guideAction:hover {
+  background: linear-gradient(#efd394, #c9a45a);
+  color: #1b160b;
+}
+@media (max-width: 700px) {
+  .guide {
+    grid-template-columns: auto 1fr;
+  }
+  .guideAction {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+}
+
+/* ── Royal parchment ledger ────────────────────────────────────── */
+.ledger {
+  border: 1px solid #6f5a35;
+  border-radius: 12px;
+  padding: 12px;
+  color: #35291a;
+  background:
+    radial-gradient(ellipse at 20% 0%, #fff8e4, transparent 60%),
+    repeating-linear-gradient(0deg, #e8d8b4 0 3px, #e3d2ac 3px 5px);
+  box-shadow:
+    inset 0 0 26px #a4895c66,
+    0 10px 30px #0007;
+}
+.ledgerTop {
+  position: relative;
+  padding: 6px 62px 8px 6px;
+  border-bottom: 2px solid #7c6136;
+  margin-bottom: 10px;
+}
+[dir="rtl"] .ledgerTop {
+  padding: 6px 6px 8px 62px;
+}
+.ledgerTop label {
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  color: #7d633a;
+}
+.ledgerTop h2 {
+  margin: 2px 0 0;
+  font-size: 20px;
+  color: #3b2b13;
+}
+.ledgerTop img {
+  position: absolute;
+  filter: brightness(0) opacity(0.42);
+  inset-inline-end: 2px;
+  top: 4px;
+  width: 54px;
+  height: 54px;
+  opacity: 0.92;
+}
+.ledgerTabs {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+.ledgerTabs button {
+  flex: 1;
+  padding: 6px 4px;
+  border: 1px solid #a98f5f;
+  border-radius: 6px;
+  background: #e9dbb8;
+  color: #4c3a1d;
+  font-size: 12px;
+}
+.ledgerTabs button[aria-pressed="true"] {
+  background: #3a2c16;
+  border-color: #2a2011;
+  color: #f6e3b9;
+}
+.rankTrack + .rankTrack {
+  margin-top: 10px;
+}
+.rankTitle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.rankTitle img {
+  width: 20px;
+  height: 20px;
+}
+.rankTitle h3 {
+  margin: 0;
+  font-size: 13.5px;
+  color: #3a2a11;
+}
+.rankTitle small {
+  margin-inline-start: auto;
+  color: #7a6135;
+  font-size: 10px;
+  text-align: end;
+}
+.rankMedals {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px;
+  margin-top: 5px;
+}
+.rankMedals button {
+  position: relative;
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 4px 1px 3px;
+  border: 1px solid #ab9569;
+  border-radius: 8px;
+  background: linear-gradient(#f3e6c8, #dfcda6);
+}
+.rankMedals button:after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border: 1px solid #fffef6aa;
+  border-radius: 7px;
+  pointer-events: none;
+}
+.rankMedals button > span {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #efe2c4;
+  border: 1px solid #b9a075;
+  overflow: hidden;
+}
+.rankMedals b {
+  font-size: 10.5px;
+  color: #4a3717;
+}
+.rankMedals em {
+  font-style: normal;
+  font-size: 8.5px;
+  color: #8b6b2c;
+  letter-spacing: -0.05em;
+}
+.ledgerLevel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-bottom: 1px dotted #b19b70;
+}
+.ledgerLevel > b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid #8f7644;
+  background: #f6ebd1;
+  font-size: 11px;
+  color: #4a3717;
+}
+.ledgerLevel > span {
+  font-size: 10.5px;
+  color: #6f5830;
+}
+.pennants {
+  display: flex;
+  gap: 3px;
+}
+.pennants i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 19px;
+  padding-top: 2px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+  color: #f6e7c2;
+  background: #2c2620;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+.houseMarks {
+  margin-inline-start: auto;
+  display: flex;
+  gap: 2px;
+}
+.houseMarks button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #a48d5f;
+  border-radius: 50%;
+  background: #f2e5c7;
+}
+.counterTrack {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px solid #a68d5e;
+}
+.counterTrack label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: #6f5830;
+}
+.counterTrack label svg {
+  width: 13px;
+  height: 13px;
+}
+.counterTrack > div {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
+}
+.counterTrack b {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 2px 0;
+  border: 1px solid #b29b6f;
+  border-radius: 4px;
+  background: #efe1c1;
+  font-size: 10px;
+  color: #4a3717;
+}
+.counterTrack b.here {
+  background: #33281a;
+  border-color: #241c11;
+  color: #ffe9b9;
+}
+.counterTrack b.here.red {
+  background: #7c1f1c;
+  border-color: #4d100e;
+}
+
+/* ── Orders & picker ───────────────────────────────────────────── */
+.pickerTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.pickerTitle strong {
+  font-family: var(--title);
+  font-size: 18px;
+  color: #f3e2bb;
+}
+.orderGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.orderGrid button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 9px 4px 8px;
+  border: 1px solid #4d4a39;
+  border-radius: 9px;
+  background: #20221c;
+  color: #d9d3bd;
+  font-size: 11px;
+  text-align: center;
+}
+.orderGrid button:hover:not(:disabled) {
+  border-color: #c6a66a;
+  background: #2a2b21;
+}
+.orderGrid button:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+}
+.orderGrid button svg {
+  width: 40px;
+  height: 40px;
+}
+.orderPiece {
+  filter: drop-shadow(0 2px 3px #0009);
+}
+
+/* ── Physical cards ────────────────────────────────────────────── */
+.physicalCard {
+  position: relative;
+  width: 100%;
+  max-width: 228px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #12100c;
+  border: 1px solid var(--banner, #6a5a38);
+  box-shadow:
+    0 10px 24px #000a,
+    inset 0 0 0 1px #f5e2b833;
+}
+.cardScene {
+  position: relative;
+  height: 150px;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 120%, #0009, transparent 65%),
+    linear-gradient(150deg, var(--banner, #3b3222), #16130e);
+}
+.cardScene:before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid #f1d79a55;
+  border-radius: 7px;
+}
+.cardAnimal {
+  width: 108px;
+  height: 108px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px #000b) brightness(0) invert(0.95);
+  opacity: 0.94;
+}
+.combatSeal {
+  position: absolute;
+  inset-inline-start: 8px;
+  top: 8px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  font: 600 23px/1 var(--title);
+  color: #2a200d;
+  background: radial-gradient(circle at 34% 28%, #fff6cd, #d8b167 62%, #99712e);
+  border: 2px solid #3a2d14;
+  box-shadow: 0 2px 6px #0009;
+}
+.cardSuit {
+  position: absolute;
+  inset-inline-end: 11px;
+  bottom: 7px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: #f7e6bb;
+  text-transform: uppercase;
+}
+.cardPaper {
+  background: linear-gradient(#f6ecd4, #e9d9b4);
+  color: #33281a;
+  padding: 10px 12px 12px;
+  min-height: 132px;
+}
+.physicalCard .cardPaper h3 {
+  display: block;
+  margin: 0;
+  font: 600 15px/1.25 var(--title);
+  color: #3a2b13;
+}
+.cardPaper label {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: #7c6436;
+}
+.cardFlourish {
+  color: #a58a54;
+  font-size: 9px;
+  text-align: center;
+  margin: 3px 0 5px;
+}
+.physicalCard .cardPaper p {
+  margin: 0;
+  font-size: 11.6px;
+  line-height: 1.45;
+  color: #3b3020;
+}
+.combatIcons {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid #c9b589;
+  min-height: 18px;
+}
+.combatIcons span {
+  display: inline-flex;
+  gap: 2px;
+  color: #5d4a27;
+}
+.combatIcons svg {
+  width: 15px;
+  height: 15px;
+}
+.houseCard {
+  --banner: #3d4a52;
+}
+.eventCard .cardScene {
+  height: 132px;
+}
+.eventCard.packwildling {
+  --banner: #5c3b2a;
+}
+.eventCard.packI {
+  --banner: #48385c;
+}
+.eventCard.packII {
+  --banner: #2f4a41;
+}
+.eventCard.packIII {
+  --banner: #4a3320;
+}
+.eventSigil {
+  width: 84px;
+  height: 84px;
+  filter: brightness(0) invert(0.93) drop-shadow(0 3px 8px #000b);
+}
+.mammothSeal {
+  position: absolute;
+  inset-inline-end: 9px;
+  top: 9px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff3cc, #cf9f4f 65%, #8d6526);
+  border: 2px solid #2f2411;
+}
+.mammothSeal img {
+  width: 21px;
+  height: 21px;
+  filter: brightness(0) opacity(0.8);
+}
+.cardGallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(186px, 1fr));
+  gap: 13px;
+  justify-items: center;
+}
+.cardGallery > button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 12px;
+}
+.cardGallery > button:hover .physicalCard {
+  transform: translateY(-3px);
+  box-shadow:
+    0 16px 30px #000b,
+    0 0 0 1px #c6a66a;
+}
+.physicalCard {
+  transition:
+    transform 0.16s,
+    box-shadow 0.16s;
+}
+.examine {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  font-size: 11px;
+  border-radius: 0 0 12px 12px;
+  color: #f2e3c1;
+  background: #12100ce6;
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+.cardGallery > button:hover .examine,
+.cardGallery > button:focus-visible .examine {
+  opacity: 1;
+}
+.deckTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.deckTabs button {
+  border: 1px solid #4c4938;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: #20221c;
+  color: #cfc9b3;
+  font-size: 12px;
+}
+.deckTabs button.active {
+  border-color: #c6a66a;
+  background: #3a3218;
+  color: #f7e7c0;
+}
+
+/* ── Event reveal stage ────────────────────────────────────────── */
+.reveal {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.reveal .physicalCard {
+  max-width: 212px;
+  margin-bottom: 4px;
+}
+.reveal h3 {
+  margin: 6px 0 0;
+  font-size: 17px;
+  color: #f4e3bc;
+}
+.reveal > p {
+  max-width: 46ch;
+  color: #cfc9b3;
+}
+.reveal .effect {
+  width: 100%;
+  max-width: 470px;
+  text-align: start;
+  padding: 9px 12px;
+  border: 1px solid #4f4735;
+  border-inline-start: 3px solid #c6a66a;
+  border-radius: 7px;
+  background: #1e2019;
+}
+.reveal .effect b {
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: #dcc391;
+}
+.reveal .effect p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #ded8c2;
+}
+.reveal small {
+  color: #9a9a88;
+  font-size: 11px;
+}
+.reveal .actions {
+  position: sticky;
+  bottom: -18px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 6px -18px -18px;
+  padding: 12px 18px 16px;
+  background: linear-gradient(180deg, #1c211d00, #1c211de8 42%);
+}
+.reveal .actions button {
+  padding: 9px 18px;
+  font-size: 13px;
+}
+.maplabel.sea {
+  fill: #123b4d;
+  stroke: #cfe7e8;
+  stroke-width: 2.6;
+  opacity: 0.95;
+}
+.waterPlace {
+  font-family: Georgia, serif;
+  font-style: italic;
+  letter-spacing: 0.3em;
+  font-size: 14px;
+  fill: #16435a;
+  stroke: #cfe7e8;
+  stroke-width: 2;
+  paint-order: stroke;
+  opacity: 0.75;
+}
+.eligibleRing {
+  fill: #ffd77a1f;
+  stroke: #ffd274;
+  stroke-width: 2.6;
+  stroke-dasharray: 9 6;
+  filter: drop-shadow(0 0 7px #ffc95c);
+  animation: legalPulse 1.9s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes legalPulse {
+  0%,
+  100% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.mini {
+  overflow: visible;
+}
+.region path.legal {
+  animation: legalShape 2.1s ease-in-out infinite;
+}
+@keyframes legalShape {
+  0%,
+  100% {
+    fill-opacity: 0.12;
+    stroke-opacity: 0.35;
+  }
+  50% {
+    fill-opacity: 0.3;
+    stroke-opacity: 1;
+  }
+}
+
+dialog:has(.cardGallery) {
+  width: min(940px, 95vw);
+}
+.dialogbox:has(.cardGallery) {
+  width: 100%;
+  max-height: 92vh;
+}
+.dialogbox:has(.cardGallery) .dialogbody {
+  max-height: 78vh;
+  overflow: auto;
+}
+.eventCard.packwildling .cardScene {
+  background:
+    radial-gradient(ellipse at 50% 120%, #000a, transparent 62%),
+    linear-gradient(#5a362699, #1a141099),
+    url(/beyond-wall.webp) center / cover no-repeat;
+}
+.eventCard.packI .cardScene {
+  background:
+    radial-gradient(ellipse at 50% 120%, #000a, transparent 62%),
+    linear-gradient(160deg, #4b3a63, #1a1714);
+}
+.eventCard.packII .cardScene {
+  background:
+    radial-gradient(ellipse at 50% 120%, #000a, transparent 62%),
+    linear-gradient(160deg, #2f4a41, #161b17);
+}
+.eventCard.packIII .cardScene {
+  background:
+    radial-gradient(ellipse at 50% 120%, #000a, transparent 62%),
+    linear-gradient(160deg, #5b3d22, #1b1712);
+}
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.deckNote {
+  margin: 0 0 12px;
+  font-size: 12px;
+  max-width: 70ch;
+}
+.iconRule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.iconRule img {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  filter: brightness(0) invert(0.85);
+}
+.iconRule p {
+  margin: 0 !important;
+}
+
+.actions button.gold,
+.reveal .actions button.gold {
+  background: linear-gradient(120deg, #debf82, #bc9b60);
+  border-color: #cfb57e;
+  color: #24251d;
+  font-weight: 600;
+}
+.actions button.gold:hover {
+  background: #e5ca94;
+  color: #171a14;
+}
+.maplabel.sea.sel {
+  fill: #fff2cd;
+  stroke: #5b3b14;
+  stroke-width: 3;
+}
+.copyTag {
+  position: absolute;
+  inset-inline-start: 9px;
+  bottom: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid #f3dda6aa;
+  background: #16130ee0;
+  color: #f3dda6;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
 }

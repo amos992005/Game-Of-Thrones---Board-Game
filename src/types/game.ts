@@ -1,3 +1,4 @@
+import type { OrderId } from "../engine/planning";
 export type HouseId =
   "baratheon" | "lannister" | "stark" | "martell" | "greyjoy" | "tyrell";
 export type Track = "ironThrone" | "fiefdoms" | "kingsCourt";
@@ -40,6 +41,7 @@ export interface Bot {
   personality: "honor" | "balanced" | "opportunist" | "random";
 }
 export interface GameState {
+  orders: Record<string, OrderId>;
   player: HouseId;
   bots: Partial<Record<HouseId, Bot>>;
   decks: Record<"I" | "II" | "III" | "wildling", string[]>;

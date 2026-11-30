@@ -1,3 +1,4 @@
+import { orderIds, validPlan } from "../engine/planning";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { GameState } from "../types/game";
 import { z } from "zod";
@@ -20,6 +21,7 @@ const natural = z.number().int().nonnegative();
 const snapshot = z
   .object({
     version: z.literal(2),
+    orders: z.record(z.string(), z.enum(orderIds)).default({}),
     player: house,
     bots: z.partialRecord(
       house,
@@ -68,6 +70,7 @@ const snapshot = z
   })
   .refine(
     (s) =>
+      validPlan(s) &&
       Object.keys(s.bots).length === 5 &&
       !s.bots[s.player] &&
       housesData.every((h) => {

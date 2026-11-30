@@ -1,3 +1,8 @@
+import { EventGallery } from "./Cards";
+import { UnitPiece } from "./BoardPieces";
+import { Guide, OrderPicker } from "./Planning";
+import { planningDecision, occupied, placeOrder } from "../engine/planning";
+import { RealmLedger } from "./RealmLedger";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import {
@@ -12,21 +17,12 @@ import {
   ChevronRight,
   Castle,
   Barrel,
-  Layers,
   Swords,
-  Hourglass,
-  Flame,
-  CalendarDays,
   ScanEye,
   Link2,
-  Footprints,
-  ChessKnight,
-  Ship,
-  Landmark,
   Globe2,
   Mountain,
   Anchor,
-  Feather,
 } from "lucide-react";
 import { createGame } from "../engine/setup";
 import { mapData } from "../data/mapData";
@@ -34,7 +30,7 @@ import { armyLimits } from "../data/westerosData";
 import { areaName, type Lang } from "../i18n";
 import type { HouseId, GameState } from "../types/game";
 import { Board } from "./Board";
-import { Dialog, HouseBook, Library, Saves, Setup } from "./Dialogs";
+import { Dialog, HouseBook, Saves, Setup } from "./Dialogs";
 import {
   Locale,
   useText,
@@ -87,7 +83,14 @@ function Table({ toggle }: { toggle: () => void }) {
     replace(s);
     S(mapData.find((r) => r.houseHome === s.player)!.id);
   };
+  const decision = planningDecision(g);
+  function choose(id: string) {
+    S(id);
+    P("");
+    if (occupied(g).includes(id)) M("order");
+  }
   const titles: Record<string, string> = {
+    order: t("Assign secret order", "הצבת פקודה סודית"),
     setup: t("New campaign", "מערכה חדשה"),
     saves: t("Save & load", "שמירה וטעינה"),
     houses: t("House dossier", "תיק הבית"),
@@ -156,8 +159,8 @@ function Table({ toggle }: { toggle: () => void }) {
             <h1>{t("The War Table", "שולחן המלחמה")}</h1>
             <p>
               {t(
-                "Survey the realm, inspect your forces, and command your house.",
-                "סיירו בממלכה, סקרו את הכוחות ופַקדו על הבית שלכם.",
+                "A Game of Thrones: The Board Game · Six-house campaign",
+                "משחקי הכס: משחק הלוח · מערכה לשישה בתים",
               )}
             </p>
           </div>
@@ -166,73 +169,41 @@ function Table({ toggle }: { toggle: () => void }) {
             {t("New game", "משחק חדש")}
           </button>
         </div>
-        <section className="status">
-          <div>
-            <div className="iconTile">
-              <CalendarDays />
-            </div>
-            <div>
-              <label>{t("GAME ROUND", "סיבוב המשחק")}</label>
-              <strong>
-                {String(g.round).padStart(2, "0")} <em>/ 10</em>
-              </strong>
-            </div>
-            <div className="ticks" aria-label={t("Round track", "מדד סיבובים")}>
-              {Array.from({ length: 10 }, (_, i) => (
-                <i key={i} className={i < g.round ? "lit" : ""} />
-              ))}
-            </div>
+        <div className="campaignStrip">
+          <div className="phaseTrail">
+            {(["westeros", "planning", "action"] as const).map((p, i) => (
+              <span className={p === g.phase ? "now" : ""} key={p}>
+                <b>{i + 1}</b>
+                {w(p)}
+              </span>
+            ))}
           </div>
-          <div>
-            <div className="iconTile">
-              <Hourglass />
-            </div>
-            <div>
-              <label>{t("CURRENT PHASE", "השלב הנוכחי")}</label>
-              <strong>{w(g.phase)}</strong>
-            </div>
-          </div>
-          <div>
-            <div className="iconTile ember">
-              <Flame />
-            </div>
-            <div>
-              <label>{t("WILDLING THREAT", "איום הפראים")}</label>
-              <strong>
-                {g.wildlingThreat} <em>/ 12</em>
-              </strong>
-            </div>
-            <div className="ticks heat">
-              {Array.from({ length: 6 }, (_, i) => (
-                <i key={i} className={i < g.wildlingThreat / 2 ? "lit" : ""} />
-              ))}
-            </div>
-          </div>
-          <div>
-            <div className="iconTile">
-              <Sigil id={g.player} />
-            </div>
-            <div>
-              <label>{t("YOUR HOUSE", "הבית שלכם")}</label>
-              <strong>
-                {t("House ", "בית ")}
-                {w(g.player)}
-              </strong>
-            </div>
-          </div>
-        </section>
+          <span className="playerSeat">
+            <Sigil id={g.player} size={20} />
+            {t("Playing as House ", "משחקים בבית ")}
+            {w(g.player)}
+          </span>
+        </div>
+        <Guide g={g} decision={decision} choose={choose} />
         <div className="tableGrid">
           <div className="stack">
-            <Board g={g} selected={sel} onSelect={S} onPreview={P} />
-            <Tracks g={g} inspect={inspect} />
-          </div>
-          <div className="stack">
+            <Board
+              g={g}
+              selected={sel}
+              decision={decision}
+              onSelect={choose}
+              onPreview={P}
+            />
+
             <Inspector
               g={g}
               sel={preview || sel}
               select={S}
               inspect={inspect}
             />
+          </div>
+          <div className="stack">
+            <RealmLedger g={g} inspect={inspect} />
             <section className="panel">
               <div className="panelHead">
                 <h2>
@@ -275,7 +246,16 @@ function Table({ toggle }: { toggle: () => void }) {
       </main>
       {modal && (
         <Dialog toggle={toggle} title={titles[modal]} close={() => M("")}>
-          {modal === "setup" ? (
+          {modal === "order" ? (
+            <OrderPicker
+              g={g}
+              area={sel}
+              apply={(id) => {
+                replace(placeOrder(g, sel, id));
+                M("");
+              }}
+            />
+          ) : modal === "setup" ? (
             <Setup
               apply={(s) => {
                 load(s);
@@ -287,7 +267,7 @@ function Table({ toggle }: { toggle: () => void }) {
           ) : modal === "houses" ? (
             <HouseBook g={g} initial={h} />
           ) : (
-            <Library />
+            <EventGallery toggle={toggle} />
           )}
         </Dialog>
       )}
@@ -308,8 +288,7 @@ function Inspector({
   const { l, t, w } = useText(),
     r = territory(sel),
     o = owner(g, r),
-    a = g.areas[sel],
-    icons = [Footprints, ChessKnight, Ship, Landmark];
+    a = g.areas[sel];
   return (
     <section className="panel inspector">
       <div className="panelHead">
@@ -362,7 +341,7 @@ function Inspector({
               [
                 Castle,
                 r.castleType === "stronghold"
-                  ? t("Stronghold", "מצודה")
+                  ? t("Stronghold", "מבצר")
                   : r.castleType === "castle"
                     ? t("Castle", "טירה")
                     : t("Castle", "טירה"),
@@ -389,13 +368,19 @@ function Inspector({
           {t("STATIONED UNITS", "יחידות מוצבות")}
         </h4>
         <div className="pills">
-          {units.map((u, i) => {
-            const n = a.units.filter((x) => x.type === u).length,
-              Icon = icons[i];
+          {units.map((u) => {
+            const n = a.units.filter((x) => x.type === u).length;
             return (
               n > 0 && (
                 <span key={u}>
-                  <Icon />
+                  <svg
+                    width="29"
+                    height="29"
+                    viewBox="-14 -3 28 27"
+                    aria-hidden="true"
+                  >
+                    <UnitPiece type={u} house={o ?? g.player} />
+                  </svg>
                   {w(u)} <b>×{n}</b>
                 </span>
               )
@@ -420,103 +405,6 @@ function Inspector({
             </button>
           ))}
         </div>
-      </div>
-    </section>
-  );
-}
-function Tracks({
-  g,
-  inspect,
-}: {
-  g: GameState;
-  inspect: (id: HouseId) => void;
-}) {
-  const { w, t } = useText(),
-    [tab, T] = useState(0);
-  return (
-    <section className="panel">
-      <div className="panelHead">
-        <h2>
-          <Layers />
-          {t("Realm Tracks", "מדדי הממלכה")}
-        </h2>
-        <div className="tablist">
-          {[
-            t("Influence", "השפעה"),
-            t("Supply", "אספקה"),
-            t("Victory", "ניצחון"),
-          ].map((v, i) => (
-            <button
-              key={i}
-              className={tab === i ? "active" : ""}
-              onClick={() => T(i)}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="trackbody">
-        {tab === 0
-          ? (["ironThrone", "fiefdoms", "kingsCourt"] as const).map((k, i) => {
-              const Icon = [Crown, Swords, Feather][i];
-              return (
-                <div className="trackRow" key={k}>
-                  <div>
-                    <Icon />
-                    <span>
-                      {w(k)}
-                      <small>
-                        {
-                          [
-                            t("Turn order", "סדר התור"),
-                            t("Valyrian Steel Blade", "להב פלדה ואליריאנית"),
-                            t("Messenger Raven", "העורב השליח"),
-                          ][i]
-                        }
-                      </small>
-                    </span>
-                  </div>
-                  {g.tracks[k].map((h, j) => (
-                    <button
-                      title={`${j + 1}. ${w(h)}`}
-                      key={h}
-                      onClick={() => inspect(h)}
-                    >
-                      <small>{j + 1}</small>
-                      <Sigil id={h} size={21} />
-                      {i === 2 && <small>{[3, 3, 2, 1, 0, 0][j]}★</small>}
-                    </button>
-                  ))}
-                </div>
-              );
-            })
-          : Array.from({ length: 7 }, (_, i) => {
-              const v = tab === 1 ? i : i + 1;
-              return (
-                <div className="level" key={i}>
-                  <b>{v}</b>
-                  <span>
-                    {tab === 1
-                      ? `${t("Army sizes", "גודל הצבאות")}: ${armyLimits[i].join(" · ")}`
-                      : t("Castles / strongholds", "טירות / מצודות")}
-                  </span>
-                  <div>
-                    {order
-                      .filter(
-                        (h) =>
-                          (tab === 1 ? g.houses[h].supply : victory(g, h)) ===
-                          v,
-                      )
-                      .map((h) => (
-                        <button key={h} onClick={() => inspect(h)} title={w(h)}>
-                          <Sigil id={h} size={19} />
-                        </button>
-                      ))}
-                  </div>
-                </div>
-              );
-            })}
       </div>
     </section>
   );

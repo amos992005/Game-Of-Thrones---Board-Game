@@ -1,21 +1,22 @@
+import navalBorders from "../data/navalBorders.json";
+import {
+  PieceDefs,
+  HouseShield,
+  PortPiece,
+  OrderPiece,
+  UnitPiece,
+  GarrisonSeal,
+} from "./BoardPieces";
+import type { MapDecision } from "../engine/planning";
 import { useEffect, useRef, useState } from "react";
 import {
   Minus,
   Plus,
   Maximize,
   Compass,
-  Anchor,
   Castle,
-  Mountain,
   Layers,
   ChevronDown,
-  Crown,
-  Barrel,
-  Shield,
-  Flag,
-  Ship,
-  Swords,
-  ChessKnight,
 } from "lucide-react";
 import { mapData } from "../data/mapData";
 import geometry from "../data/geometry.json";
@@ -23,20 +24,36 @@ import { areaName } from "../i18n";
 import type { GameState } from "../types/game";
 import { useText, territory, owner, palette, units } from "./shared";
 const geo = geometry as Record<string, { x: number; y: number; d: string }>;
-const colors = [
-  "#bdad82",
-  "#c9b88c",
-  "#cebd93",
-  "#b4ac85",
-  "#c2b58b",
-  "#b4ad84",
+// Terrain bands follow the printed regions rather than array order.
+const terrainBands: [string, string][] = [
+  [
+    "#dcefe9",
+    "winterfell karhold castle-black the-stony-shore white-harbor widows-watch",
+  ],
+  [
+    "#9bc9af",
+    "greywater-watch moat-cailin flints-finger seagard the-twins riverrun harrenhal",
+  ],
+  [
+    "#a6bd79",
+    "highgarden the-reach kingswood dornish-marches oldtown three-towers the-arbor blackwater kings-landing storms-end",
+  ],
+  ["#e7b46b", "sunspear starfall yronwood salt-shore princes-pass the-boneway"],
+  [
+    "#d7bd84",
+    "lannisport the-eyrie the-mountains-of-the-moon the-fingers stoney-sept searoad-marches pyke crackclaw-point dragonstone",
+  ],
 ];
+const terrain = (id: string) =>
+  terrainBands.find(([, ids]) => ids.split(" ").includes(id))?.[0] ?? "#c7c298";
 export function Board({
   g,
   selected,
   onSelect,
   onPreview,
+  decision,
 }: {
+  decision: MapDecision;
   onPreview: (id: string) => void;
   g: GameState;
   selected: string;
@@ -44,7 +61,9 @@ export function Board({
 }) {
   const { l, t } = useText();
   const [hover, H] = useState(""),
-    [z, Z] = useState(1),
+    [z, Z] = useState(() =>
+      typeof window !== "undefined" && window.innerWidth < 640 ? 1.7 : 1,
+    ),
     [view, V] = useState({ x: 371, y: 355 }),
     [details, D] = useState(true);
   const svg = useRef<SVGSVGElement>(null),
@@ -83,13 +102,13 @@ export function Board({
     )
       center(p.x, p.y);
   }, [selected]);
-  const icons = [Swords, ChessKnight, Ship, Flag];
+
   return (
     <section className="panel mapPanel">
       <div className="panelHead">
         <h2>
           <Compass />
-          {t("Map of Westeros", "מפת וסטרוז")}
+          {t("Westeros campaign map", "מפת וסטרוז")}
         </h2>
         <button
           className="subtle"
@@ -140,6 +159,7 @@ export function Board({
             if (!drag.current?.moved) drag.current = null;
           }}
         >
+          <PieceDefs />
           <defs>
             <pattern
               id="water"
@@ -179,7 +199,7 @@ export function Board({
                 ))}
             </clipPath>
           </defs>
-          <rect x="-2000" y="-2000" width="4700" height="5400" fill="#849d98" />
+          <rect x="-2000" y="-2000" width="4700" height="5400" fill="#5796ad" />
           <rect
             x="-2000"
             y="-2000"
@@ -194,32 +214,20 @@ export function Board({
             height="5400"
             fill="url(#gridMap)"
           />
+          {navalBorders.map((d, i) => (
+            <path key={i} d={d} fill="none" stroke="#c22525" strokeWidth="3" />
+          ))}
           {mapData
             .filter((r) => r.type === "land")
             .map((r) => (
               <path
                 key={r.id}
                 d={geo[r.id].d}
-                fill="none"
-                stroke="#d1d0ac"
-                strokeWidth="8"
+                fill={terrain(r.id)}
+                stroke="#e8efd9"
+                strokeWidth="7"
               />
             ))}
-          {mapData.map((r, i) => (
-            <path
-              key={r.id}
-              d={geo[r.id].d}
-              fill={
-                r.type === "land"
-                  ? colors[i % 6]
-                  : r.type === "port"
-                    ? "#778e86"
-                    : "transparent"
-              }
-              stroke={r.type === "sea" ? "#7b9189" : "#79775c"}
-              strokeWidth={r.type === "land" ? 1.5 : 0.75}
-            />
-          ))}
           <image
             href="/relief.webp"
             x="-10"
@@ -228,31 +236,30 @@ export function Board({
             height="1400"
             preserveAspectRatio="none"
             clipPath="url(#landclip)"
-            opacity=".72"
+            style={{ filter: "grayscale(1) contrast(1.08)" }}
+            opacity=".2"
           />
-          <g pointerEvents="none">
-            {mapData
-              .filter((r) => r.type === "land")
-              .map((r) => (
+          {mapData
+            .filter((r) => r.type === "land")
+            .map((r) => (
+              <g key={r.id}>
                 <path
-                  key={r.id}
                   d={geo[r.id].d}
                   fill="none"
-                  stroke="#655b3f"
+                  stroke="#333d33"
+                  strokeWidth="3.8"
+                />
+                <path
+                  d={geo[r.id].d}
+                  fill="none"
+                  stroke="#f6edd3"
                   strokeWidth="1.4"
                 />
-              ))}
-          </g>
-          <rect
-            pointerEvents="none"
-            x="-400"
-            y="-500"
-            width="1600"
-            height="2400"
-            filter="url(#grain)"
-            opacity=".14"
-            style={{ mixBlendMode: "multiply" }}
-          />
+              </g>
+            ))}
+          <text x="622" y="502" className="waterPlace" textAnchor="middle">
+            {t("The Bite", "הנגיסה")}
+          </text>
           {mapData.map((r) => {
             const p = geo[r.id],
               current = r.id === target.id,
@@ -260,20 +267,19 @@ export function Board({
               o = owner(g, r),
               a = g.areas[r.id],
               big = !!r.houseHome;
-            const badges = [
-              ...(r.castleType && r.castleType !== "none"
-                ? [[Castle, r.castleType === "stronghold" ? 2 : 1] as const]
-                : []),
-              ...(r.supplyBarrels ? [[Barrel, r.supplyBarrels] as const] : []),
-              ...(r.powerCrowns ? [[Crown, r.powerCrowns] as const] : []),
-              ...(a.garrison || a.neutralForce
-                ? [[Shield, a.garrison || a.neutralForce] as const]
-                : []),
-              ...units.flatMap((u, i) => {
-                const n = a.units.filter((v) => v.type === u).length;
-                return n ? [[icons[i], n] as const] : [];
-              }),
+            const resources = [
+              ...Array(r.supplyBarrels ?? 0).fill("barrel"),
+              ...Array(r.powerCrowns ?? 0).fill("crown"),
             ];
+            const castle =
+              r.castleType === "stronghold"
+                ? "fort"
+                : r.castleType === "castle"
+                  ? "castle"
+                  : null;
+            const live = decision.areas.includes(r.id),
+              name = areaName(l, r),
+              width = name.length * (big ? 8 : 6.4) + 15;
             const activate = () => {
               if (!skip.current) onSelect(r.id);
             };
@@ -305,95 +311,125 @@ export function Board({
                 }}
               >
                 <path
-                  d={p.d}
+                  d={r.type === "port" ? "" : p.d}
                   fill={
-                    current
-                      ? "#e4b859"
-                      : adj
-                        ? r.type === "sea"
-                          ? "#97cfde"
-                          : r.type === "port"
+                    r.type === "sea"
+                      ? "transparent"
+                      : current
+                        ? "#e4b859"
+                        : adj
+                          ? r.type === "port"
                             ? "#bf96ab"
                             : "#f3e1ae"
-                        : "transparent"
+                          : "transparent"
                   }
-                  fillOpacity={current ? 0.25 : 0.17}
+                  className={live ? "legal" : ""}
+                  fillOpacity={live ? 0.14 : current ? 0.05 : 0.035}
                   stroke={
-                    current
-                      ? "#955e1b"
-                      : adj
-                        ? r.type === "sea"
-                          ? "#4b8187"
-                          : r.type === "port"
-                            ? "#87647c"
-                            : "#95824b"
-                        : "none"
+                    live && r.type === "land"
+                      ? "#d9a63f"
+                      : r.type === "sea"
+                        ? "none"
+                        : current
+                          ? "#955e1b"
+                          : adj
+                            ? r.type === "port"
+                              ? "#87647c"
+                              : "#95824b"
+                            : "none"
                   }
-                  strokeWidth={current ? 3 : 1}
+                  strokeWidth={
+                    live && r.type === "land" ? 1.8 : current ? 3 : 1
+                  }
                 />
                 <g transform={`translate(${p.x} ${p.y})`}>
                   <title>{areaName(l, r)}</title>
-                  {o && (
-                    <g transform="translate(0 -21)">
-                      <path
-                        d="M-12 -12H12V2Q10 10 0 15Q-10 10 -12 2Z"
-                        fill="#343c34"
-                        stroke={palette[o]}
-                        strokeWidth="1.3"
-                      />
-                      <image
-                        style={{ filter: "brightness(0) invert(.88)" }}
-                        href={`/sigils/${o}.svg`}
-                        x="-10"
-                        y="-10"
-                        width="20"
-                        height="20"
-                      />
-                    </g>
+                  {r.type === "port" && <circle r="23" fill="transparent" />}
+                  {(live || current) && r.type !== "land" && (
+                    <circle
+                      className="eligibleRing"
+                      r={r.type === "port" ? 25 : 22}
+                    />
                   )}
-                  {r.type === "port" && (
-                    <Anchor x="-6" y="-14" width="12" height="12" />
-                  )}
-                  <text
-                    textAnchor="middle"
-                    className={r.type + " maplabel"}
-                    fontSize={
-                      big
-                        ? 18
-                        : r.type === "port"
-                          ? 8
-                          : r.type === "sea"
-                            ? 16
-                            : 12.5
-                    }
-                  >
-                    {areaName(l, r)}
-                  </text>
-                  {details && (
-                    <g transform={`translate(${-badges.length * 8},5)`}>
-                      {badges.map(([Icon, n], i) => (
-                        <g key={i} transform={`translate(${i * 16} 0)`}>
-                          <rect
-                            x="-1"
-                            y="0"
-                            width="16"
-                            height="10"
-                            rx="2"
-                            fill="#efe8cf"
-                            opacity=".85"
-                          />
-                          <Icon
-                            x="0"
-                            y="1"
-                            width="9"
-                            height="8"
-                            color="#514a37"
-                          />
-                          <text x="9" y="8" fontSize="8" fill="#413d30">
-                            {n}
-                          </text>
+                  {r.type === "port" ? (
+                    <PortPiece />
+                  ) : (
+                    <>
+                      {details && castle && (
+                        <use
+                          href={"#" + castle + "-piece"}
+                          x={-22}
+                          y="-52"
+                          width={castle === "fort" ? 44 : 36}
+                          height={castle === "fort" ? 40 : 33}
+                        />
+                      )}
+                      {details && o && (
+                        <g transform={`translate(${castle ? -37 : 0} -25)`}>
+                          <HouseShield house={o} />
                         </g>
-                      ))}
+                      )}
+                      {details && (a.garrison || a.neutralForce) > 0 && (
+                        <g transform="translate(24 -26)">
+                          <GarrisonSeal n={a.garrison || a.neutralForce} />
+                        </g>
+                      )}
+                    </>
+                  )}
+                  <g transform={`translate(0 ${r.type === "port" ? 34 : 0})`}>
+                    {r.type === "land" && (
+                      <path
+                        d={`M${-width / 2} -12Q0 -14 ${width / 2} -12l-2 7 2 7Q0 4 ${-width / 2} 2l2-7Z`}
+                        fill="#f5ead1"
+                        stroke="#91784f"
+                        strokeWidth=".9"
+                      />
+                    )}
+                    <text
+                      textAnchor="middle"
+                      className={
+                        r.type + " maplabel" + (r.id === selected ? " sel" : "")
+                      }
+                      fontSize={
+                        big
+                          ? 15
+                          : r.type === "port"
+                            ? 9
+                            : r.type === "sea"
+                              ? 17
+                              : 11.7
+                      }
+                    >
+                      {name}
+                    </text>
+                  </g>
+                  {details && (
+                    <>
+                      <g transform={`translate(${-resources.length * 8.5} 10)`}>
+                        {resources.map((k, i) => (
+                          <use
+                            key={i}
+                            href={"#" + k + "-piece"}
+                            x={i * 17}
+                            width="17"
+                            height="20"
+                          />
+                        ))}
+                      </g>
+                      <g
+                        transform={`translate(${12 - a.units.length * 11} ${resources.length ? 40 : r.type === "port" ? 33 : 14})`}
+                      >
+                        {a.units.map((u, i) => (
+                          <g key={i} transform={`translate(${i * 22} 0)`}>
+                            <UnitPiece type={u.type} house={u.house} />
+                          </g>
+                        ))}
+                      </g>
+                    </>
+                  )}
+                  {g.orders[r.id] && (
+                    <g transform="translate(26 7) scale(.7)">
+                      <OrderPiece id={g.orders[r.id]} back={g.player} />
                     </g>
                   )}
                 </g>
@@ -401,7 +437,9 @@ export function Board({
             );
           })}
         </svg>
-        <div className="mapPlate">✧ &nbsp; {t("WESTEROS", "וסטרוז")}</div>
+        <div className="mapPlate">
+          ✥ &nbsp; {t("ROYAL CARTOGRAPHY · PLATE I", "אטלס מלכותי · לוח א׳")}
+        </div>
         <div className="compassRose">
           <span>N</span>
           <svg viewBox="0 0 60 60" width="47" aria-hidden="true">
@@ -445,18 +483,21 @@ export function Board({
         </div>
       </div>
       <div className="mapFooter">
-        <span>
-          <Mountain />
-          {t("Land", "יבשה")}
-        </span>
-        <span>
-          <Compass />
-          {t("Sea", "ים")}
-        </span>
-        <span>
-          <Anchor />
-          {t("Port", "נמל")}
-        </span>
+        {(["fort", "castle", "barrel", "crown"] as const).map((k, i) => (
+          <span key={k}>
+            <svg viewBox="0 0 28 28">
+              <use href={"#" + k + "-piece"} width="28" height="28" />
+            </svg>
+            {
+              [
+                t("Stronghold", "מבצר"),
+                t("Castle", "טירה"),
+                t("Supply", "אספקה"),
+                t("Power", "כוח"),
+              ][i]
+            }
+          </span>
+        ))}
         <small>{t("Drag to explore", "גררו כדי לסייר")}</small>
       </div>
     </section>

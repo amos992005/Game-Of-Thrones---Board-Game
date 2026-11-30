@@ -1,6 +1,7 @@
 import type { Territory } from "../types/game";
 
-export const mapData = [
+import { heAreas } from "../i18n/names";
+const board = [
   {
     id: "blackwater",
     name: "Blackwater",
@@ -797,3 +798,5 @@ export const mapData = [
     garrisonStrength: 0,
   },
 ] satisfies Territory[];
+
+export const mapData = board.map((r) => ({ ...r, nameHe: heAreas[r.id] }));
