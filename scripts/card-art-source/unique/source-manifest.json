@@ -1,0 +1,266 @@
+{
+  "characters/eddard-stark": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/eddard-stark.jpg"
+  },
+  "characters/robb-stark": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/robb-stark.jpg"
+  },
+  "characters/roose-bolton": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/roose-bolton.jpg"
+  },
+  "characters/greatjon-umber": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/greatjon-umber.jpg"
+  },
+  "characters/ser-rodrick-cassel": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/ser-rodrick-cassel.jpg"
+  },
+  "characters/the-blackfish": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/the-blackfish.jpg"
+  },
+  "characters/catelyn-stark": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/catelyn-stark.jpg"
+  },
+  "characters/tywin-lannister": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/tywin-lannister.jpg"
+  },
+  "characters/ser-gregor-clegane": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/ser-gregor-clegane.jpg"
+  },
+  "characters/ser-jaime-lannister": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/ser-jaime-lannister.jpg"
+  },
+  "characters/the-hound": {
+    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
+    "path": "scripts/card-art-source/unique/characters/the-hound.jpg"
+  },
+  "characters/tyrion-lannister": {
+    "source": "Shared master fallback (house-lannister.jpg)",
+    "path": "scripts/card-art-source/house-lannister.jpg"
+  },
+  "characters/ser-kevan-lannister": {
+    "source": "Shared master fallback (house-lannister.jpg)",
+    "path": "scripts/card-art-source/house-lannister.jpg"
+  },
+  "characters/cersei-lannister": {
+    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
+    "path": "scripts/card-art-source/unique/characters/cersei-lannister.jpg"
+  },
+  "characters/stannis-baratheon": {
+    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
+    "path": "scripts/card-art-source/unique/characters/stannis-baratheon.jpg"
+  },
+  "characters/renly-baratheon": {
+    "source": "Shared master fallback (house-baratheon.jpg)",
+    "path": "scripts/card-art-source/house-baratheon.jpg"
+  },
+  "characters/ser-davos-seaworth": {
+    "source": "Shared master fallback (house-baratheon.jpg)",
+    "path": "scripts/card-art-source/house-baratheon.jpg"
+  },
+  "characters/brienne-of-tarth": {
+    "source": "Shared master fallback (house-baratheon.jpg)",
+    "path": "scripts/card-art-source/house-baratheon.jpg"
+  },
+  "characters/melisandre": {
+    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
+    "path": "scripts/card-art-source/unique/characters/melisandre.jpg"
+  },
+  "characters/salladhor-saan": {
+    "source": "Shared master fallback (house-baratheon.jpg)",
+    "path": "scripts/card-art-source/house-baratheon.jpg"
+  },
+  "characters/patchface": {
+    "source": "Shared master fallback (house-baratheon.jpg)",
+    "path": "scripts/card-art-source/house-baratheon.jpg"
+  },
+  "characters/balon-greyjoy": {
+    "source": "Shared master fallback (house-greyjoy.jpg)",
+    "path": "scripts/card-art-source/house-greyjoy.jpg"
+  },
+  "characters/euron-crows-eye": {
+    "source": "Shared master fallback (house-greyjoy.jpg)",
+    "path": "scripts/card-art-source/house-greyjoy.jpg"
+  },
+  "characters/victarion-greyjoy": {
+    "source": "Shared master fallback (house-greyjoy.jpg)",
+    "path": "scripts/card-art-source/house-greyjoy.jpg"
+  },
+  "characters/theon-greyjoy": {
+    "source": "Shared master fallback (house-greyjoy.jpg)",
+    "path": "scripts/card-art-source/house-greyjoy.jpg"
+  },
+  "characters/asha-greyjoy": {
+    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
+    "path": "scripts/card-art-source/unique/characters/asha-greyjoy.jpg"
+  },
+  "characters/dagmar-cleftjaw": {
+    "source": "Shared master fallback (house-greyjoy.jpg)",
+    "path": "scripts/card-art-source/house-greyjoy.jpg"
+  },
+  "characters/aeron-damphair": {
+    "source": "Shared master fallback (house-greyjoy.jpg)",
+    "path": "scripts/card-art-source/house-greyjoy.jpg"
+  },
+  "characters/mace-tyrell": {
+    "source": "Shared master fallback (house-tyrell.jpg)",
+    "path": "scripts/card-art-source/house-tyrell.jpg"
+  },
+  "characters/ser-loras-tyrell": {
+    "source": "Shared master fallback (house-tyrell.jpg)",
+    "path": "scripts/card-art-source/house-tyrell.jpg"
+  },
+  "characters/ser-garlan-tyrell": {
+    "source": "Shared master fallback (house-tyrell.jpg)",
+    "path": "scripts/card-art-source/house-tyrell.jpg"
+  },
+  "characters/randyll-tarly": {
+    "source": "Shared master fallback (house-tyrell.jpg)",
+    "path": "scripts/card-art-source/house-tyrell.jpg"
+  },
+  "characters/alester-florent": {
+    "source": "Shared master fallback (house-tyrell.jpg)",
+    "path": "scripts/card-art-source/house-tyrell.jpg"
+  },
+  "characters/margaery-tyrell": {
+    "source": "Shared master fallback (house-tyrell.jpg)",
+    "path": "scripts/card-art-source/house-tyrell.jpg"
+  },
+  "characters/queen-of-thorns": {
+    "source": "Shared master fallback (house-tyrell.jpg)",
+    "path": "scripts/card-art-source/house-tyrell.jpg"
+  },
+  "characters/the-red-viper": {
+    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
+    "path": "scripts/card-art-source/unique/characters/the-red-viper.jpg"
+  },
+  "characters/areo-hotah": {
+    "source": "Shared master fallback (house-martell.jpg)",
+    "path": "scripts/card-art-source/house-martell.jpg"
+  },
+  "characters/obara-sand": {
+    "source": "Shared master fallback (house-martell.jpg)",
+    "path": "scripts/card-art-source/house-martell.jpg"
+  },
+  "characters/darkstar": {
+    "source": "Shared master fallback (house-martell.jpg)",
+    "path": "scripts/card-art-source/house-martell.jpg"
+  },
+  "characters/nymeria-sand": {
+    "source": "Shared master fallback (house-martell.jpg)",
+    "path": "scripts/card-art-source/house-martell.jpg"
+  },
+  "characters/arianne-martell": {
+    "source": "Shared master fallback (house-martell.jpg)",
+    "path": "scripts/card-art-source/house-martell.jpg"
+  },
+  "characters/doran-martell": {
+    "source": "Shared master fallback (house-martell.jpg)",
+    "path": "scripts/card-art-source/house-martell.jpg"
+  },
+  "events/supply": {
+    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
+    "path": "scripts/card-art-source/unique/events/supply.jpg"
+  },
+  "events/mustering": {
+    "source": "Shared master fallback (westeros-planning.jpg)",
+    "path": "scripts/card-art-source/westeros-planning.jpg"
+  },
+  "events/a-throne-of-blades": {
+    "source": "Shared master fallback (westeros-politics.jpg)",
+    "path": "scripts/card-art-source/westeros-politics.jpg"
+  },
+  "events/winter-is-coming": {
+    "source": "Shared master fallback (westeros-planning.jpg)",
+    "path": "scripts/card-art-source/westeros-planning.jpg"
+  },
+  "events/last-days-of-summer": {
+    "source": "Shared master fallback (westeros-planning.jpg)",
+    "path": "scripts/card-art-source/westeros-planning.jpg"
+  },
+  "events/clash-of-kings": {
+    "source": "Shared master fallback (westeros-politics.jpg)",
+    "path": "scripts/card-art-source/westeros-politics.jpg"
+  },
+  "events/game-of-thrones": {
+    "source": "Shared master fallback (westeros-politics.jpg)",
+    "path": "scripts/card-art-source/westeros-politics.jpg"
+  },
+  "events/dark-wings-dark-words": {
+    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
+    "path": "scripts/card-art-source/unique/events/dark-wings-dark-words.jpg"
+  },
+  "events/wildlings-attack": {
+    "source": "Shared master fallback (westeros-war.jpg)",
+    "path": "scripts/card-art-source/westeros-war.jpg"
+  },
+  "events/put-to-the-sword": {
+    "source": "Shared master fallback (westeros-war.jpg)",
+    "path": "scripts/card-art-source/westeros-war.jpg"
+  },
+  "events/sea-of-storms": {
+    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
+    "path": "scripts/card-art-source/unique/events/sea-of-storms.jpg"
+  },
+  "events/rains-of-autumn": {
+    "source": "Shared master fallback (westeros-war.jpg)",
+    "path": "scripts/card-art-source/westeros-war.jpg"
+  },
+  "events/feast-for-crows": {
+    "source": "Shared master fallback (westeros-war.jpg)",
+    "path": "scripts/card-art-source/westeros-war.jpg"
+  },
+  "events/web-of-lies": {
+    "source": "Shared master fallback (westeros-war.jpg)",
+    "path": "scripts/card-art-source/westeros-war.jpg"
+  },
+  "events/storm-of-swords": {
+    "source": "Shared master fallback (westeros-war.jpg)",
+    "path": "scripts/card-art-source/westeros-war.jpg"
+  },
+  "wildlings/silence-at-the-wall": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/preemptive-raid": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/rattleshirts-raiders": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/massing-on-the-milkwater": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/a-king-beyond-the-wall": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/mammoth-riders": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/crow-killers": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/the-horde-descends": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/skinchanger-scout": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  }
+}

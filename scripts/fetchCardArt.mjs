@@ -193,9 +193,19 @@ for (const id of houses.keys()) {
   const path = resolve(sourceRoot, `unique/characters/${id}.jpg`);
   if (existsSync(path)) characterImages.set(id, await loadImage(path));
 }
+const eventImages = new Map();
+for (const id of westerosIds) {
+  const path = resolve(sourceRoot, `unique/events/${id}.jpg`);
+  if (existsSync(path)) eventImages.set(id, await loadImage(path));
+}
+const wildlingImages = new Map();
+for (const id of wildlingIds) {
+  const path = resolve(sourceRoot, `unique/wildlings/${id}.jpg`);
+  if (existsSync(path)) wildlingImages.set(id, await loadImage(path));
+}
 for (const [id, house] of houses) paintCard(characterImages.get(id) ?? images.get(houseMasters[house]), id, houseColors[house], cardSymbols[id] ?? "shield", true, "houses");
-for (const id of westerosIds) paintCard(images.get(sourceForEvent(id)), id, "#c8a955", symbols[id] ?? "crown", false, "westeros");
-for (const [i, id] of wildlingIds.entries()) paintCard(images.get("wildlings.jpg"), id, ["#9ba8a3", "#c4a45f", "#9e6140"][i % 3], wildlingSymbols[id] ?? "mammoth", false, "wildlings");
+for (const id of westerosIds) paintCard(eventImages.get(id) ?? images.get(sourceForEvent(id)), id, "#c8a955", symbols[id] ?? "crown", false, "westeros");
+for (const [i, id] of wildlingIds.entries()) paintCard(wildlingImages.get(id) ?? images.get("wildlings.jpg"), id, ["#9ba8a3", "#c4a45f", "#9e6140"][i % 3], wildlingSymbols[id] ?? "mammoth", false, "wildlings");
 
 const outputPaths = [
   ...[...houses.keys()].map((id) => resolve(root, `public/assets/cards/houses/${id}.jpg`)),

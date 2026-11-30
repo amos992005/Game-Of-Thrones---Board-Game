@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
@@ -13,6 +14,11 @@ import {
 
 const root = process.cwd();
 const allWesteros = [...new Set(Object.values(westerosDecks).flat().map((card) => card.id))];
+const cardUrls = [
+  ...housesData.flatMap((house) => house.cards.map((card) => houseCardArtPath(card.id))),
+  ...allWesteros.map(westerosCardArtPath),
+  ...wildlings.map((card) => wildlingCardArtPath(card.id)),
+];
 
 function jpegDimensions(bytes: Buffer) {
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
@@ -73,12 +79,34 @@ test("all nine Wildling cards resolve to valid local raster art", () => {
 });
 
 test("all 66 card images have unique SHA-256 hashes", () => {
-  const urls = [
-    ...housesData.flatMap((house) => house.cards.map((card) => houseCardArtPath(card.id))),
-    ...allWesteros.map(westerosCardArtPath),
-    ...wildlings.map((card) => wildlingCardArtPath(card.id)),
-  ];
-  const hashes = urls.map(assertRasterAsset);
-  assert.equal(urls.length, 66);
+  const hashes = cardUrls.map(assertRasterAsset);
+  assert.equal(cardUrls.length, 66);
   assert.equal(new Set(hashes).size, 66, "Card art contains duplicate file content");
+});
+
+test("center-crop RGB histograms distinguish all 66 card images", async () => {
+  const bins = 8;
+  const histograms: number[][] = [];
+  for (const url of cardUrls) {
+    const image = await loadImage(join(root, "public", url.replace(/^\//, "")));
+    const canvas = createCanvas(32, 32);
+    const context = canvas.getContext("2d");
+    const sw = image.width * 0.55;
+    const sh = image.height * 0.55;
+    context.drawImage(image, (image.width - sw) / 2, (image.height - sh) / 2, sw, sh, 0, 0, 32, 32);
+    const pixels = context.getImageData(0, 0, 32, 32).data;
+    const histogram = Array(bins * 3).fill(0);
+    for (let i = 0; i < pixels.length; i += 4)
+      for (let channel = 0; channel < 3; channel++)
+        histogram[channel * bins + Math.min(bins - 1, Math.floor(pixels[i + channel] * bins / 256))]++;
+    histograms.push(histogram.map((value) => value / (32 * 32)));
+  }
+  let closest = { distance: Infinity, pair: "" };
+  for (let i = 0; i < histograms.length; i++) {
+    for (let j = i + 1; j < histograms.length; j++) {
+      const distance = histograms[i].reduce((sum, value, k) => sum + Math.abs(value - histograms[j][k]), 0) / 2;
+      if (distance < closest.distance) closest = { distance, pair: `${cardUrls[i]} ↔ ${cardUrls[j]}` };
+    }
+  }
+  assert.ok(closest.distance > 0.001, `Near-identical center color histograms: ${closest.pair} (distance ${closest.distance})`);
 });
