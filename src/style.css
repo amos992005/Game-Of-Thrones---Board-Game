@@ -1,0 +1,190 @@
+@import "tailwindcss";
+:root {
+  font-family: Georgia, serif;
+  color: #282e2a;
+  background: #f7f6f0;
+}
+header,
+.bar,
+.row,
+nav,
+.houses,
+span,
+footer,
+.dossier p {
+  display: flex;
+  align-items: center;
+}
+header,
+.bar,
+.row {
+  justify-content: space-between;
+}
+header {
+  background: #263630;
+  color: #f6f1df;
+  padding: 19px 6vw;
+  letter-spacing: 0.18em;
+}
+header span {
+  font-weight: bold;
+  gap: 11px;
+}
+small,
+.eyebrow,
+footer,
+.note,
+b {
+  font: 600 10px/1.6 system-ui;
+  letter-spacing: 0.14em;
+}
+.eyebrow,
+small {
+  color: #947045;
+}
+header small {
+  color: #dbccb0;
+}
+main {
+  max-width: 1180px;
+  margin: auto;
+  padding: 40px 5vw;
+}
+.subtitle,
+.note,
+footer {
+  color: #666c60;
+}
+h1 {
+  font-size: clamp(40px, 5vw, 69px);
+  line-height: 1.14;
+  letter-spacing: -0.05em;
+}
+h2 {
+  font-size: 39px;
+}
+h3 {
+  font-size: 23px;
+  margin-bottom: 10px;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 22px;
+  margin-top: 29px;
+  align-items: start;
+}
+section {
+  background: #fffdf7;
+  border: 1px solid #cccbbb;
+}
+.bar,
+footer,
+article,
+.houses,
+nav {
+  padding: 14px 21px;
+}
+.bar,
+nav {
+  border-bottom: 1px solid #d8d6ca;
+}
+.bar span,
+.row span,
+footer,
+.dossier p {
+  gap: 9px;
+}
+.bar svg,
+.row svg {
+  width: 17px;
+  color: #8c7149;
+}
+.map img {
+  width: 100%;
+  height: 480px;
+  object-fit: contain;
+  background: #ede9dc;
+}
+.houses {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.houses button {
+  border: 1px solid #d4d1c5;
+  padding: 7px;
+  font-size: 14px;
+}
+.houses button[aria-pressed="true"] {
+  background: #2e4037;
+  color: white;
+}
+.houses i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  border: 1px solid #888;
+}
+.dossier {
+  background: #eeede3;
+  padding: 19px 24px;
+}
+.dossier p {
+  font-size: 13px;
+}
+.dossier .eyebrow {
+  font-size: 9px;
+}
+nav {
+  gap: 20px;
+  padding-bottom: 0;
+}
+button,
+summary {
+  cursor: pointer;
+}
+nav button {
+  font: 600 12px system-ui;
+  padding-bottom: 10px;
+  border-bottom: 2px solid transparent;
+}
+nav button[aria-pressed="true"] {
+  border-color: #986644;
+}
+.row,
+details {
+  border-top: 1px solid #e4e2d6;
+  padding: 10px 0;
+}
+.row b,
+summary b {
+  letter-spacing: 0.03em;
+  color: #6c725f;
+}
+summary b {
+  float: right;
+}
+footer,
+.note {
+  letter-spacing: 0.04em;
+}
+.note {
+  margin-top: 12px;
+}
+main > footer {
+  padding-left: 0;
+}
+@media (max-width: 720px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .map img {
+    height: 310px;
+  }
+  main {
+    padding: 25px 4vw;
+  }
+}

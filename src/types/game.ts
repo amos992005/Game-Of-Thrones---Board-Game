@@ -1,0 +1,57 @@
+export type HouseId =
+  "baratheon" | "lannister" | "stark" | "martell" | "greyjoy" | "tyrell";
+export type Track = "ironThrone" | "fiefdoms" | "kingsCourt";
+export type Unit = "footman" | "knight" | "ship" | "siege-engine";
+type Icons = 0 | 1 | 2;
+export type Territory = { id: string; name: string; adjacentTo: string[] } & (
+  | {
+      type: "land";
+      castleType: "none" | "castle" | "stronghold";
+      supplyBarrels: Icons;
+      powerCrowns: Icons;
+      houseHome?: HouseId;
+      garrisonStrength: number;
+    }
+  | { type: "sea" }
+  | { type: "port"; parentLand: string; connectedSea: string }
+);
+export interface HouseCard {
+  id: string;
+  name: string;
+  combatStrength: 0 | 1 | 2 | 3 | 4;
+  swords: number;
+  fortifications: number;
+  textAbility: string;
+  abilityId: string | null;
+}
+export interface House {
+  id: HouseId;
+  name: string;
+  color: string;
+  sigil: string;
+  supply: number;
+  power: number;
+  tracks: Record<Track, number>;
+  units: { area: string; type: Unit; count: number }[];
+  cards: HouseCard[];
+}
+export interface GameState {
+  version: 1;
+  round: number;
+  phase: "planning";
+  wildlingThreat: number;
+  tracks: Record<Track, HouseId[]>;
+  areas: Record<
+    string,
+    {
+      units: { house: HouseId; type: Unit; routed: boolean }[];
+      controlToken: HouseId | null;
+      garrison: number;
+      neutralForce: number;
+    }
+  >;
+  houses: Record<
+    HouseId,
+    { power: number; supply: number; hand: string[]; discard: string[] }
+  >;
+}

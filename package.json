@@ -1,0 +1,40 @@
+{
+  "name": "game-of-thrones---board-game",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "tsx --test tests/*.test.ts",
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amos992005/Game-Of-Thrones---Board-Game.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/amos992005/Game-Of-Thrones---Board-Game/issues"
+  },
+  "homepage": "https://github.com/amos992005/Game-Of-Thrones---Board-Game#readme",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "lucide-react": "^1.84.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "type": "module",
+  "devDependencies": {
+    "tsx": "^4.23.15"
+  }
+}
