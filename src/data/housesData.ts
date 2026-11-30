@@ -130,11 +130,6 @@ export const housesData = [
         count: 1,
       },
       {
-        area: "port-of-lannisport",
-        type: "ship",
-        count: 1,
-      },
-      {
         area: "the-golden-sound",
         type: "ship",
         count: 1,

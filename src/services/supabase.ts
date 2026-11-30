@@ -1,8 +1,9 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { GameState } from "../types/game";
 import { z } from "zod";
 import { mapData } from "../data/mapData";
 import { housesData } from "../data/housesData";
+import { packs } from "../engine/session";
 const house = z.enum([
   "stark",
   "lannister",
@@ -18,7 +19,24 @@ const track = z
 const natural = z.number().int().nonnegative();
 const snapshot = z
   .object({
-    version: z.literal(1),
+    version: z.literal(2),
+    player: house,
+    bots: z.partialRecord(
+      house,
+      z.object({
+        difficulty: z.enum(["easy", "medium", "hard"]),
+        personality: z.enum(["honor", "balanced", "opportunist"]),
+      }),
+    ),
+    decks: z
+      .record(z.enum(["I", "II", "III", "wildling"]), z.array(z.string()))
+      .refine((d) =>
+        Object.entries(packs).every(
+          ([k, v]) =>
+            JSON.stringify([...v].sort()) ===
+            JSON.stringify([...d[k as keyof typeof packs]].sort()),
+        ),
+      ),
     round: natural.min(1).max(10),
     phase: z.literal("planning"),
     wildlingThreat: natural.max(12).multipleOf(2),
@@ -50,6 +68,8 @@ const snapshot = z
   })
   .refine(
     (s) =>
+      Object.keys(s.bots).length === 5 &&
+      !s.bots[s.player] &&
       housesData.every((h) => {
         const { hand, discard } = s.houses[h.id];
         const ids = new Set([...hand, ...discard]);
@@ -62,9 +82,9 @@ const snapshot = z
   );
 export const decodeSave = (raw: unknown): GameState => snapshot.parse(raw);
 export const saveLocal = (s: GameState) =>
-  localStorage.setItem("agot:setup:v1", JSON.stringify(s));
+  localStorage.setItem("agot:table:v2", JSON.stringify(decodeSave(s)));
 export function loadLocal() {
-  const raw = localStorage.getItem("agot:setup:v1");
+  const raw = localStorage.getItem("agot:table:v2");
   return raw === null ? null : decodeSave(JSON.parse(raw));
 }
 /** Inject an authenticated browser client. RLS restricts rows to their owner. */
@@ -73,15 +93,36 @@ export async function saveCloud(
   owner: string,
   state: GameState,
 ) {
-  const { error } = await db.from("game_saves").upsert({ owner, state });
+  const { error } = await db
+    .schema("public")
+    .from("agot_game_saves")
+    .upsert({ owner, state: decodeSave(state) });
   if (error) throw error;
 }
 export async function loadCloud(db: SupabaseClient, owner: string) {
   const { data, error } = await db
-    .from("game_saves")
+    .schema("public")
+    .from("agot_game_saves")
     .select("state")
     .eq("owner", owner)
     .maybeSingle();
   if (error) throw error;
   return data ? decodeSave(data.state) : null;
 }
+
+export const exportJSON = (s: GameState) =>
+  JSON.stringify(decodeSave(s), null, 2);
+export const importJSON = (s: string) => decodeSave(JSON.parse(s));
+const url = import.meta.env?.VITE_SUPABASE_URL,
+  key = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY;
+// A misconfigured optional integration must not prevent offline play.
+export const cloud = (() => {
+  if (!url || !key) return null;
+  try {
+    return createClient(url, key, {
+      auth: { storageKey: "agot:session", detectSessionInUrl: false },
+    });
+  } catch {
+    return null;
+  }
+})();

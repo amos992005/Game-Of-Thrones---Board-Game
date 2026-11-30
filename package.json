@@ -20,6 +20,8 @@
   },
   "homepage": "https://github.com/amos992005/Game-Of-Thrones---Board-Game#readme",
   "dependencies": {
+    "@fontsource/cinzel": "^5.3.0",
+    "@fontsource/inter": "^5.3.0",
     "@supabase/supabase-js": "^2.120.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
@@ -35,6 +37,7 @@
   },
   "type": "module",
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "tsx": "^4.23.15"
   }
 }

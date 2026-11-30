@@ -35,8 +35,15 @@ export interface House {
   units: { area: string; type: Unit; count: number }[];
   cards: HouseCard[];
 }
+export interface Bot {
+  difficulty: "easy" | "medium" | "hard";
+  personality: "honor" | "balanced" | "opportunist" | "random";
+}
 export interface GameState {
-  version: 1;
+  player: HouseId;
+  bots: Partial<Record<HouseId, Bot>>;
+  decks: Record<"I" | "II" | "III" | "wildling", string[]>;
+  version: 2;
   round: number;
   phase: "planning";
   wildlingThreat: number;

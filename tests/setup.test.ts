@@ -56,12 +56,12 @@ test("six complete printed hands and ordered tracks", () => {
       [1, 2, 3, 4, 5, 6],
     );
 });
-test("independent serializable openings include neutral forces and errata", () => {
+test("independent serializable openings include neutral forces and printed-screen deployment", () => {
   const a = createGame(),
     b = createGame();
   assert.deepEqual(a, b);
   assert.deepEqual(decodeSave(JSON.parse(JSON.stringify(a))), a);
-  assert.equal(a.areas["port-of-lannisport"].units[0].type, "ship");
+  assert.equal(a.areas["port-of-lannisport"].units.length, 0);
   assert.equal(a.areas["kings-landing"].neutralForce, 5);
   assert.equal(a.areas["the-eyrie"].neutralForce, 6);
   assert.equal(a.areas.winterfell.garrison, 2);

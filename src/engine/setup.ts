@@ -1,8 +1,13 @@
 import { housesData } from "../data/housesData";
 import { mapData } from "../data/mapData";
-import type { GameState, Track } from "../types/game";
+import type { GameState, Track, HouseId, Bot } from "../types/game";
 
-export function createGame(): GameState {
+import { session } from "./session";
+export function createGame(
+  player: HouseId = "stark",
+  bots: Partial<Record<HouseId, Bot>> = {},
+  seed = 1,
+): GameState {
   const areas: GameState["areas"] = Object.fromEntries(
     mapData.map((r) => [
       r.id,
@@ -40,7 +45,8 @@ export function createGame(): GameState {
       .sort((a, b) => a.tracks[track] - b.tracks[track])
       .map((h) => h.id);
   return {
-    version: 1,
+    version: 2,
+    ...session(player, bots, seed),
     round: 1,
     phase: "planning",
     wildlingThreat: 2,
