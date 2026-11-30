@@ -5,6 +5,7 @@ import type { HouseCard, HouseId } from "../types/game";
 import { cardName, ability } from "../i18n";
 import { useText } from "./shared";
 import { bannerColors } from "./BoardPieces";
+import { EventArt, HousePortrait } from "./CardArt";
 
 const deckArt = {
   I: "stone-throne",
@@ -23,7 +24,7 @@ export function HouseFace({ c, house }: { c: HouseCard; house: HouseId }) {
       style={{ "--banner": bannerColors[house] } as CSSProperties}
     >
       <div className="cardScene">
-        <img className="cardAnimal" src={`/sigils/${house}.svg`} alt="" />
+        <HousePortrait card={c} house={house} />
         <strong
           className="combatSeal"
           title={t("Combat strength", "עוצמת קרב")}
@@ -67,6 +68,7 @@ function EventFace({ c, deck }: { c: EventCard; deck: DeckId }) {
   return (
     <article className={"physicalCard eventCard pack" + deck}>
       <div className="cardScene">
+        <EventArt id={c.id} deck={deck} />
         {deck !== "wildling" && (
           <img
             className="eventSigil"

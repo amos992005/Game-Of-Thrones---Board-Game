@@ -529,7 +529,7 @@ h2 svg {
   padding: 9px 6px 14px;
   background: #303c35;
   clip-path: polygon(0 0, 100% 0, 100% 76%, 50% 100%, 0 76%);
-  filter: drop-shadow(0 3px 2px #0008);
+  box-shadow: 0 3px 6px #0008;
 }
 .inspection {
   padding: 14px 17px 17px;
@@ -1210,7 +1210,6 @@ dialog::backdrop {
 }
 .ledgerTop img {
   position: absolute;
-  filter: brightness(0) opacity(0.42);
   inset-inline-end: 2px;
   top: 4px;
   width: 54px;
@@ -1446,7 +1445,6 @@ dialog::backdrop {
   height: 40px;
 }
 .orderPiece {
-  filter: drop-shadow(0 2px 3px #0009);
 }
 
 /* ── Physical cards ────────────────────────────────────────────── */
@@ -1482,11 +1480,13 @@ dialog::backdrop {
   width: 108px;
   height: 108px;
   object-fit: contain;
-  filter: drop-shadow(0 4px 10px #000b) brightness(0) invert(0.95);
   opacity: 0.94;
 }
+.portraitArt { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
+.eventArt { position: absolute; inset: 0; width: 100%; height: 100%; }
 .combatSeal {
   position: absolute;
+  z-index: 2;
   inset-inline-start: 8px;
   top: 8px;
   display: grid;
@@ -1502,6 +1502,7 @@ dialog::backdrop {
 }
 .cardSuit {
   position: absolute;
+  z-index: 2;
   inset-inline-end: 11px;
   bottom: 7px;
   font-size: 10px;
@@ -1577,7 +1578,6 @@ dialog::backdrop {
 .eventSigil {
   width: 84px;
   height: 84px;
-  filter: brightness(0) invert(0.93) drop-shadow(0 3px 8px #000b);
 }
 .mammothSeal {
   position: absolute;
@@ -1594,7 +1594,6 @@ dialog::backdrop {
 .mammothSeal img {
   width: 21px;
   height: 21px;
-  filter: brightness(0) opacity(0.8);
 }
 .cardGallery {
   display: grid;
@@ -1739,7 +1738,6 @@ dialog::backdrop {
   stroke: #ffd274;
   stroke-width: 2.6;
   stroke-dasharray: 9 6;
-  filter: drop-shadow(0 0 7px #ffc95c);
   animation: legalPulse 1.9s ease-in-out infinite;
   pointer-events: none;
 }
@@ -1824,7 +1822,6 @@ dialog:has(.cardGallery) {
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  filter: brightness(0) invert(0.85);
 }
 .iconRule p {
   margin: 0 !important;
@@ -1858,3 +1855,82 @@ dialog:has(.cardGallery) {
   font-size: 10.5px;
   letter-spacing: 0.02em;
 }
+
+.turnControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 12px 0 20px;
+  padding: 14px 18px;
+  border: 1px solid #746544;
+  border-radius: 8px;
+  background: linear-gradient(115deg, #292b22, #20231e);
+  box-shadow: inset 0 1px #ffffff0d;
+}
+.turnControls label {
+  color: #d8bd7a;
+  font: 600 10px var(--title);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.turnControls p {
+  margin: 5px 0 0;
+  color: #b6b5a8;
+  font-size: 12px;
+}
+.turnActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.turnActions button, .turnActions select {
+  min-height: 34px;
+  border: 1px solid #5a5949;
+  border-radius: 5px;
+  padding: 6px 10px;
+  color: #e5dcc4;
+  background: #34362c;
+  font-size: 11px;
+}
+.turnActions button:hover:not(:disabled) { border-color: #d0ae62; background: #424131; }
+.turnActions button:disabled { opacity: .42; cursor: not-allowed; }
+.turnActions .gold { background: linear-gradient(#d3b66e, #a47b36); color: #20190c; font-weight: 700; }
+.inlinePick { display: grid; gap: 4px; }
+@media (max-width: 760px) {
+  .turnControls { align-items: stretch; flex-direction: column; }
+  .turnActions { justify-content: flex-start; }
+}
+.eventRevealStrip { display: flex; flex: 1 1 100%; gap: 8px; }
+.eventRevealCard { min-width: 96px; max-width: 124px; overflow: hidden; border: 1px solid #8e774c; border-radius: 6px; background: #191a15; }
+.eventRevealScene { position: relative; height: 72px; }
+.eventRevealCard small, .eventRevealCard strong { display: block; padding: 3px 6px; }
+.eventRevealCard small { color: #d7bd7f; font-size: 7px; letter-spacing: .08em; }
+.eventRevealCard strong { color: #eee2c4; font: 600 10px/1.2 var(--title); }
+.mapScene { transform-box: view-box; transform-origin: 0 0; will-change: transform; }
+.turnControls.revealModal {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  max-height: 88vh;
+  overflow: auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  width: min(900px, calc(100vw - 30px));
+  margin: auto;
+  padding: 22px;
+  border: 1px solid #b8995a;
+  background: linear-gradient(145deg, #24271f, #131612);
+  box-shadow: 0 0 0 100vmax #080a08c9, 0 28px 90px #000e;
+}
+.turnControls.revealModal > div:first-child { flex-shrink: 0; }
+.turnControls.revealModal .turnActions { justify-content: flex-start; }
+.turnControls.revealModal .eventRevealStrip { order: 1; justify-content: center; margin: 14px 0; }
+.turnControls.revealModal .eventRevealCard { flex: 1; max-width: 220px; }
+.turnControls.revealModal .eventRevealScene { height: 110px; }
+.turnControls.revealModal .eventRevealCard strong { font-size: 13px; }
+.turnControls.revealModal .turnActions { order: 2; }

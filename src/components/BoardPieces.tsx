@@ -258,7 +258,6 @@ export function HouseShield({ house }: { house: HouseId }) {
         y="-10"
         width="16"
         height="17"
-        style={{ filter: "brightness(0) invert(.94)" }}
       />
     </g>
   );
@@ -303,7 +302,6 @@ export function OrderPiece({ id, back }: { id: OrderId; back?: HouseId }) {
           y="8"
           width="22"
           height="24"
-          style={{ filter: "brightness(0) invert(.88)" }}
         />
       ) : (
         <>

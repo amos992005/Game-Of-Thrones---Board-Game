@@ -47,7 +47,26 @@ export interface GameState {
   decks: Record<"I" | "II" | "III" | "wildling", string[]>;
   version: 2;
   round: number;
-  phase: "planning";
+  phase:
+    | "planning"
+    | "raven"
+    | "raids"
+    | "marches"
+    | "power"
+    | "westeros"
+    | "gameOver";
+  turn?: {
+    resolvedRaids: string[];
+    resolvedMarches: string[];
+    resolvedPower: string[];
+    combatUsed: string[];
+  };
+  raven?: { holder: HouseId; used: boolean };
+  orderOwners?: Record<string, HouseId>;
+  discards?: Record<"I" | "II" | "III" | "wildling", string[]>;
+  revealed?: { deck: "I" | "II" | "III"; card: string }[];
+  restrictions?: OrderId[];
+  wildlingCard?: string;
   wildlingThreat: number;
   tracks: Record<Track, HouseId[]>;
   areas: Record<

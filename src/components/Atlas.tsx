@@ -1,4 +1,5 @@
 import { EventGallery } from "./Cards";
+import { TurnControls } from "./TurnControls";
 import { UnitPiece } from "./BoardPieces";
 import { Guide, OrderPicker } from "./Planning";
 import { planningDecision, occupied, placeOrder } from "../engine/planning";
@@ -87,7 +88,7 @@ function Table({ toggle }: { toggle: () => void }) {
   function choose(id: string) {
     S(id);
     P("");
-    if (occupied(g).includes(id)) M("order");
+    if (g.phase === "planning" && occupied(g).includes(id)) M("order");
   }
   const titles: Record<string, string> = {
     order: t("Assign secret order", "הצבת פקודה סודית"),
@@ -172,7 +173,16 @@ function Table({ toggle }: { toggle: () => void }) {
         <div className="campaignStrip">
           <div className="phaseTrail">
             {(["westeros", "planning", "action"] as const).map((p, i) => (
-              <span className={p === g.phase ? "now" : ""} key={p}>
+              <span
+                className={
+                  p === g.phase ||
+                  (p === "action" &&
+                    ["raids", "marches", "power"].includes(g.phase))
+                    ? "now"
+                    : ""
+                }
+                key={p}
+              >
                 <b>{i + 1}</b>
                 {w(p)}
               </span>
@@ -185,6 +195,7 @@ function Table({ toggle }: { toggle: () => void }) {
           </span>
         </div>
         <Guide g={g} decision={decision} choose={choose} />
+        <TurnControls g={g} update={replace} />
         <div className="tableGrid">
           <div className="stack">
             <Board

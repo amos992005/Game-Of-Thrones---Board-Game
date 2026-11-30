@@ -30,17 +30,43 @@ const snapshot = z
         personality: z.enum(["honor", "balanced", "opportunist"]),
       }),
     ),
-    decks: z
-      .record(z.enum(["I", "II", "III", "wildling"]), z.array(z.string()))
-      .refine((d) =>
-        Object.entries(packs).every(
-          ([k, v]) =>
-            JSON.stringify([...v].sort()) ===
-            JSON.stringify([...d[k as keyof typeof packs]].sort()),
-        ),
-      ),
+    decks: z.record(
+      z.enum(["I", "II", "III", "wildling"]),
+      z.array(z.string()),
+    ),
     round: natural.min(1).max(10),
-    phase: z.literal("planning"),
+    phase: z.enum([
+      "planning",
+      "raven",
+      "raids",
+      "marches",
+      "power",
+      "westeros",
+      "gameOver",
+    ]),
+    turn: z
+      .object({
+        resolvedRaids: z.array(z.string()),
+        resolvedMarches: z.array(z.string()),
+        resolvedPower: z.array(z.string()),
+        combatUsed: z.array(z.string()),
+      })
+      .optional(),
+    raven: z.object({ holder: house, used: z.boolean() }).optional(),
+    orderOwners: z.record(z.string(), house).optional(),
+    discards: z
+      .object({
+        I: z.array(z.string()),
+        II: z.array(z.string()),
+        III: z.array(z.string()),
+        wildling: z.array(z.string()),
+      })
+      .optional(),
+    revealed: z
+      .array(z.object({ deck: z.enum(["I", "II", "III"]), card: z.string() }))
+      .optional(),
+    restrictions: z.array(z.enum(orderIds)).optional(),
+    wildlingCard: z.string().optional(),
     wildlingThreat: natural.max(12).multipleOf(2),
     tracks: z.object({ ironThrone: track, fiefdoms: track, kingsCourt: track }),
     areas: z.record(
@@ -70,7 +96,17 @@ const snapshot = z
   })
   .refine(
     (s) =>
-      validPlan(s) &&
+      (s.phase !== "planning" || validPlan(s)) &&
+      Object.entries(packs).every(
+        ([k, v]) =>
+          JSON.stringify([...v].sort()) ===
+          JSON.stringify(
+            [
+              ...(s.decks[k as keyof typeof packs] ?? []),
+              ...(s.discards?.[k as keyof typeof packs] ?? []),
+            ].sort(),
+          ),
+      ) &&
       Object.keys(s.bots).length === 5 &&
       !s.bots[s.player] &&
       housesData.every((h) => {

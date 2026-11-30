@@ -17,7 +17,10 @@ export const orderSet = {
 export type OrderId = keyof typeof orderSet;
 export const orderIds = Object.keys(orderSet) as OrderId[];
 export const starLimits = [3, 3, 2, 1, 0, 0] as const;
-type Plan = Pick<GameState, "phase" | "orders" | "player" | "areas" | "tracks">;
+type Plan = Pick<
+  GameState,
+  "phase" | "orders" | "player" | "areas" | "tracks" | "restrictions"
+>;
 export function occupied(g: Plan) {
   return Object.keys(g.areas).filter((id) =>
     g.areas[id].units.some((u) => u.house === g.player),
@@ -29,12 +32,16 @@ export function missingOrders(g: Plan) {
 export function legalOrders(g: Plan, area: string) {
   if (g.phase !== "planning" || !occupied(g).includes(area)) return [];
   const used = Object.entries(g.orders)
-    .filter(([id]) => id !== area)
+    .filter(
+      ([id]) =>
+        id !== area && g.areas[id]?.units.some((u) => u.house === g.player),
+    )
     .map(([, o]) => o);
   const cap = starLimits[g.tracks.kingsCourt.indexOf(g.player)];
   return orderIds.filter(
     (id) =>
       used.filter((o) => o === id).length < orderSet[id].copies &&
+      !g.restrictions?.includes(id) &&
       (!orderSet[id].star || used.filter((o) => orderSet[o].star).length < cap),
   );
 }

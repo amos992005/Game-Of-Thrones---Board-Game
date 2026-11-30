@@ -1,0 +1,481 @@
+import { armyLimits } from "../data/westerosData";
+import { mapData } from "../data/mapData";
+import type { GameState, HouseId, Unit } from "../types/game";
+import { orderSet } from "./planning";
+import { advanceActionStep, pendingOrders } from "./gameLoop";
+
+const byId = Object.fromEntries(mapData.map((r) => [r.id, r]));
+const ownerAt = (g: GameState, area: string) =>
+  (g.phase === "raven" ||
+  g.phase === "raids" ||
+  g.phase === "marches" ||
+  g.phase === "power"
+    ? g.orderOwners?.[area]
+    : undefined) ??
+  g.areas[area]?.units[0]?.house ??
+  g.areas[area]?.controlToken ??
+  (byId[area]?.type === "land" ? byId[area].houseHome : null);
+const strength = (type: Unit) =>
+  type === "knight"
+    ? 2
+    : type === "footman"
+      ? 1
+      : type === "siege-engine"
+        ? 4
+        : 1;
+const orderKind = (g: GameState, area: string) =>
+  g.orders[area] ? orderSet[g.orders[area]].kind : null;
+const withResolved = (
+  g: GameState,
+  kind: "raid" | "march" | "powerOrder",
+  area: string,
+): GameState => {
+  const key =
+    kind === "raid"
+      ? "resolvedRaids"
+      : kind === "march"
+        ? "resolvedMarches"
+        : "resolvedPower";
+  const turn = g.turn ?? {
+    resolvedRaids: [],
+    resolvedMarches: [],
+    resolvedPower: [],
+    combatUsed: [],
+  };
+  return { ...g, turn: { ...turn, [key]: [...new Set([...turn[key], area])] } };
+};
+const after = (g: GameState) => advanceActionStep(g);
+const adjacent = (a: string, b: string) =>
+  byId[a]?.adjacentTo.includes(b) ?? false;
+
+function shipBridge(g: GameState, from: string, to: string, house: HouseId) {
+  const start = byId[from],
+    end = byId[to];
+  if (!start || !end || start.type !== "land" || end.type !== "land")
+    return false;
+  const ships = (id: string) =>
+    g.areas[id].units.some((u) => u.house === house && u.type === "ship");
+  const seen = new Set(
+    start.adjacentTo.filter((id) => byId[id]?.type === "sea" && ships(id)),
+  );
+  const queue = [...seen];
+  while (queue.length) {
+    const sea = queue.shift()!;
+    if (end.adjacentTo.includes(sea)) return true;
+    for (const next of byId[sea].adjacentTo)
+      if (byId[next]?.type === "sea" && !seen.has(next) && ships(next)) {
+        seen.add(next);
+        queue.push(next);
+      }
+  }
+  return false;
+}
+export function raidTargets(g: GameState, area: string) {
+  if (orderKind(g, area) !== "raid") return [];
+  const house = g.orderOwners?.[area];
+  if (!house) return [];
+  const starred = g.orders[area].endsWith("Star");
+  return byId[area].adjacentTo.filter((id) => {
+    const r = byId[id],
+      defender = ownerAt(g, id),
+      kind = orderKind(g, id);
+    if (!r || !defender || defender === house) return false;
+    if (!(
+      kind === "raid" ||
+      kind === "support" ||
+      kind === "powerOrder" ||
+      (starred && kind === "defense")
+    ))
+      return false;
+    return byId[area].type === "land"
+      ? r.type === "land" || r.type === "port"
+      : byId[area].type === "sea"
+        ? r.type === "sea" || r.type === "port"
+        : r.type === "land" || r.type === "sea";
+  });
+}
+export function resolveRaid(
+  g: GameState,
+  area: string,
+  target?: string,
+): GameState {
+  if (g.phase !== "raids") throw new Error("Raid resolution is not active");
+  if (pendingOrders(g, "raid")[0]?.[0] !== area)
+    throw new Error("Resolve Raid orders in Iron Throne order");
+  if (target && !raidTargets(g, area).includes(target))
+    throw new Error("Illegal raid target");
+  const actor = g.orderOwners?.[area];
+  if (!actor) throw new Error("Raid order has no owner");
+  const victim = target ? ownerAt(g, target) : null;
+  let houses = g.houses;
+  if (victim && orderKind(g, target!) === "powerOrder")
+    houses = {
+      ...houses,
+      [victim]: {
+        ...houses[victim],
+        power: Math.max(0, houses[victim].power - 1),
+      },
+      [actor]: {
+        ...houses[actor],
+        power: Math.min(20, houses[actor].power + 1),
+      },
+    };
+  return after(withResolved({ ...g, houses }, "raid", area));
+}
+
+export type MarchSelection = Partial<Record<Unit, number>>;
+export function marchDestinations(g: GameState, from: string) {
+  const house = g.orderOwners?.[from];
+  if (
+    g.phase !== "marches" ||
+    orderKind(g, from) !== "march" ||
+    !house ||
+    g.turn?.resolvedMarches.includes(from)
+  )
+    return [];
+  const army = g.areas[from].units.some(
+    (u) => u.house === house && u.type !== "ship",
+  );
+  const ships = g.areas[from].units.some(
+    (u) => u.house === house && u.type === "ship",
+  );
+  return byId[from].adjacentTo.filter((to) => {
+    const type = byId[to]?.type;
+    const route = adjacent(from, to) || shipBridge(g, from, to, house);
+    if (!route) return false;
+    if (type === "land") return army && !ships;
+    if (type === "port") return ships && byId[from].type === "sea";
+    if (type === "sea") return ships && !army;
+    return false;
+  });
+}
+function selectedUnits(
+  g: GameState,
+  from: string,
+  house: HouseId,
+  selection?: MarchSelection,
+) {
+  const available = g.areas[from].units.filter((u) => u.house === house);
+  if (!available.length) throw new Error("No friendly units to march");
+  if (!selection) return available;
+  const chosen: typeof available = [];
+  for (const [type, count] of Object.entries(selection) as [Unit, number][]) {
+    if (!Number.isInteger(count) || count < 0)
+      throw new Error("Invalid unit count");
+    const rows = available.filter((u) => u.type === type).slice(0, count);
+    if (rows.length !== count)
+      throw new Error("Selected more units than are present");
+    chosen.push(...rows);
+  }
+  if (!chosen.length) throw new Error("Select at least one unit");
+  return chosen;
+}
+export function march(
+  g: GameState,
+  from: string,
+  to: string,
+  selection?: MarchSelection,
+  leavePowerToken?: boolean,
+): GameState {
+  if (g.phase !== "marches" || !marchDestinations(g, from).includes(to))
+    throw new Error("Illegal march destination");
+  if (pendingOrders(g, "march")[0]?.[0] !== from)
+    throw new Error("Resolve March orders in Iron Throne order");
+  const house = g.orderOwners?.[from];
+  if (!house) throw new Error("March order has no owner");
+  const units = selectedUnits(g, from, house, selection),
+    mover = byId[from],
+    target = byId[to];
+  if (
+    ((mover.type === "land" || target.type === "land") &&
+      units.some((u) => u.type === "ship")) ||
+    ((target.type === "sea" || target.type === "port") &&
+      units.some((u) => u.type !== "ship"))
+  )
+    throw new Error("Unit type cannot enter that area");
+  const source = g.areas[from],
+    dest = g.areas[to],
+    defender = ownerAt(g, to);
+  const combat =
+    (!!defender && defender !== house) ||
+    dest.neutralForce > 0 ||
+    (dest.garrison > 0 && !defender);
+  if (combat && g.turn?.combatUsed.includes(from))
+    throw new Error("Only one combat is allowed per March order");
+  const remaining = source.units.filter((u) => !units.includes(u));
+  const modifier =
+    Number(
+      orderSet[g.orders[from]].modifier.replace("+", "").replace("−", "-"),
+    ) || 0;
+  let won = true;
+  const areas = { ...g.areas, [from]: { ...source, units: remaining } };
+  if (combat) {
+    const attack = units.reduce((n, u) => n + strength(u.type), 0) + modifier;
+    const defenders = dest.units.filter((u) => u.house !== house);
+    const defenseOrder =
+      orderKind(g, to) === "defense"
+        ? Number(orderSet[g.orders[to]].modifier.replace("+", "")) || 1
+        : 0;
+    const defense =
+      defenders.reduce((n, u) => n + strength(u.type), 0) +
+      defenseOrder +
+      dest.garrison +
+      dest.neutralForce;
+    won = attack > defense;
+    if (!won) areas[from] = { ...source, units: source.units };
+    areas[to] = {
+      ...dest,
+      units: won
+        ? [...dest.units.filter((u) => u.house === house), ...units]
+        : dest.units,
+      controlToken: won ? house : dest.controlToken,
+      garrison: won ? 0 : dest.garrison,
+      neutralForce: won ? 0 : dest.neutralForce,
+    };
+  } else areas[to] = { ...dest, units: [...dest.units, ...units] };
+  const sourceAfter = areas[from];
+  let houses = g.houses;
+  if (
+    won &&
+    mover.type === "land" &&
+    remaining.length === 0 &&
+    !mover.houseHome
+  ) {
+    if (sourceAfter.controlToken === house) {
+      areas[from] = { ...sourceAfter, controlToken: house };
+    } else {
+      if (leavePowerToken === undefined)
+        throw new Error("Choose whether to leave a Power token behind");
+      if (leavePowerToken && g.houses[house].power < 1)
+        throw new Error("No Power token available to leave");
+      if (leavePowerToken) {
+        houses = {
+          ...houses,
+          [house]: { ...houses[house], power: houses[house].power - 1 },
+        };
+        areas[from] = { ...sourceAfter, controlToken: house };
+      } else areas[from] = { ...sourceAfter, controlToken: null };
+    }
+  }
+  if (won && target.type === "land")
+    for (const port of mapData.filter(
+      (r) => r.type === "port" && r.parentLand === to,
+    )) {
+      const dock = areas[port.id];
+      if (dock.units.some((u) => u.type === "ship"))
+        areas[port.id] = {
+          ...dock,
+          units: dock.units.map((u) =>
+            u.type === "ship" ? { ...u, house } : u,
+          ),
+        };
+    }
+  const turn = g.turn ?? {
+    resolvedRaids: [],
+    resolvedMarches: [],
+    resolvedPower: [],
+    combatUsed: [],
+  };
+  let next: GameState = {
+    ...g,
+    houses,
+    areas,
+    turn: {
+      ...turn,
+      combatUsed: combat ? [...turn.combatUsed, from] : turn.combatUsed,
+    },
+  };
+  next = withResolved(next, "march", from);
+  return after(next);
+}
+
+export function passMarch(g: GameState, area: string): GameState {
+  if (
+    g.phase !== "marches" ||
+    orderKind(g, area) !== "march" ||
+    pendingOrders(g, "march")[0]?.[0] !== area
+  )
+    throw new Error("No active March order here");
+  return after(withResolved(g, "march", area));
+}
+
+const pool: Record<Unit, number> = {
+  footman: 10,
+  knight: 5,
+  ship: 6,
+  "siege-engine": 2,
+};
+function muster(
+  g: GameState,
+  house: HouseId,
+  area: string,
+  unit: Unit,
+  count: number,
+): GameState {
+  const r = byId[area];
+  if (!r || r.type !== "land" || ownerAt(g, area) !== house)
+    throw new Error("Mustering requires a controlled land area");
+  if (!Number.isInteger(count) || count < 1)
+    throw new Error("Invalid muster amount");
+  const owned = Object.values(g.areas)
+    .flatMap((a) => a.units)
+    .filter((u) => u.house === house && u.type === unit).length;
+  if (owned + count > pool[unit])
+    throw new Error("Unit pool limit would be exceeded");
+  const points =
+    r.castleType === "stronghold" ? 2 : r.castleType === "castle" ? 1 : 0;
+  if (!points) throw new Error("Mustering requires a Castle or Stronghold");
+  if (unit === "ship") {
+    if (count > points) throw new Error("Muster points exceeded");
+    const destination =
+      r.adjacentTo.find((id) => byId[id]?.type === "port") ??
+      r.adjacentTo.find((id) => byId[id]?.type === "sea");
+    if (!destination)
+      throw new Error("No adjacent sea or port can receive the ship");
+    return {
+      ...g,
+      areas: {
+        ...g.areas,
+        [destination]: {
+          ...g.areas[destination],
+          units: [
+            ...g.areas[destination].units,
+            ...Array.from({ length: count }, () => ({
+              house,
+              type: "ship" as const,
+              routed: false,
+            })),
+          ],
+        },
+      },
+    };
+  }
+  const friendly = g.areas[area].units.filter((u) => u.house === house);
+  const upgrades =
+    unit === "knight"
+      ? Math.min(count, friendly.filter((u) => u.type === "footman").length)
+      : 0;
+  const cost = upgrades + (count - upgrades) * (unit === "footman" ? 1 : 2);
+  if (cost > points) throw new Error("Muster points exceeded");
+  const caps = armyLimits[
+    Math.max(0, Math.min(6, g.houses[house].supply) - 1)
+  ] ?? [2, 2];
+  const additional = count - upgrades;
+  if (friendly.length + additional > Math.max(...caps))
+    throw new Error("Supply limit would be exceeded");
+  const units = [...g.areas[area].units];
+  for (let n = 0; n < upgrades; n++) {
+    const i = units.findIndex((u) => u.house === house && u.type === "footman");
+    units[i] = { ...units[i], type: "knight" };
+  }
+  for (let n = 0; n < additional; n++)
+    units.push({ house, type: unit, routed: false });
+  return { ...g, areas: { ...g.areas, [area]: { ...g.areas[area], units } } };
+}
+export function resolvePower(
+  g: GameState,
+  area: string,
+  choice: "power" | "muster" = "power",
+  unit?: Unit,
+  count = 1,
+): GameState {
+  if (
+    g.phase !== "power" ||
+    orderKind(g, area) !== "powerOrder" ||
+    pendingOrders(g, "powerOrder")[0]?.[0] !== area
+  )
+    throw new Error("No active Consolidate Power order here");
+  const house = g.orderOwners?.[area];
+  if (!house) throw new Error("Power order has no owner");
+  const r = byId[area];
+  let gain = r.type === "land" ? 1 + r.powerCrowns : 0;
+  if (
+    r.type === "port" &&
+    !g.areas[r.connectedSea].units.some(
+      (u) => u.type === "ship" && u.house !== house,
+    )
+  )
+    gain = 1;
+  if (
+    g.orders[area].endsWith("Star") &&
+    r.type === "land" &&
+    r.castleType !== "none" &&
+    choice === "muster"
+  ) {
+    if (!unit) throw new Error("Choose a unit to muster");
+    g = muster(g, house, area, unit, count);
+  } else if (gain)
+    g = {
+      ...g,
+      houses: {
+        ...g.houses,
+        [house]: {
+          ...g.houses[house],
+          power: Math.min(20, g.houses[house].power + gain),
+        },
+      },
+    };
+  return after(withResolved(g, "powerOrder", area));
+}
+export function musterUnits(
+  g: GameState,
+  house: HouseId,
+  area: string,
+  unit: Unit,
+  count: number,
+) {
+  return muster(g, house, area, unit, count);
+}
+
+/** Deterministic bots seek safe valuable land before passing; only one march order is spent. */
+export function resolveBotMarch(g: GameState, from: string): GameState {
+  const house = g.orderOwners?.[from];
+  if (!house || house === g.player)
+    throw new Error("This is not a bot March order");
+  const troops = g.areas[from].units.filter((u) => u.house === house);
+  const modifier =
+    Number(
+      orderSet[g.orders[from]].modifier.replace("+", "").replace("−", "-"),
+    ) || 0;
+  const choices = marchDestinations(g, from)
+    .map((to) => {
+      const r = byId[to],
+        defender = ownerAt(g, to),
+        dest = g.areas[to];
+      const attack =
+        troops.reduce((n, u) => n + strength(u.type), 0) + modifier;
+      const defense =
+        dest.units
+          .filter((u) => u.house !== house)
+          .reduce((n, u) => n + strength(u.type), 0) +
+        dest.garrison +
+        dest.neutralForce;
+      const combat =
+        (!!defender && defender !== house) ||
+        dest.garrison + dest.neutralForce > 0;
+      if (combat && attack <= defense) return null;
+      const score =
+        r.type === "land"
+          ? (r.castleType === "stronghold"
+              ? 12
+              : r.castleType === "castle"
+                ? 8
+                : 0) +
+            r.supplyBarrels * 2 +
+            r.powerCrowns +
+            (combat ? 1 : 0)
+          : r.type === "sea"
+            ? 2
+            : 0;
+      return { to, score };
+    })
+    .filter((x): x is { to: string; score: number } => x !== null)
+    .sort((a, b) => b.score - a.score);
+  for (const { to } of choices)
+    try {
+      return march(g, from, to, undefined, false);
+    } catch {
+      /* try the next candidate */
+    }
+  return passMarch(g, from);
+}
