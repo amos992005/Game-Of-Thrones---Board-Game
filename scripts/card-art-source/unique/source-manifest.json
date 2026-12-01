@@ -276,16 +276,22 @@
     "sha256": "b47729458f14e1097243217ad0558577fe64ee2e474602b20f539852a9ffa7d9"
   },
   "events/last-days-of-summer": {
-    "source": "Shared master fallback (westeros-planning.jpg)",
-    "path": "scripts/card-art-source/westeros-planning.jpg"
+    "source": "Individually AI-generated original dark-fantasy medieval oil painting (2026-12-01)",
+    "path": "scripts/card-art-source/unique/events/last-days-of-summer.jpg",
+    "provenance": "individual-generated",
+    "sha256": "77aacd9054ed9610919d5a53e5e09679ccee97818b24638c953ce9687bfcf4a0"
   },
   "events/clash-of-kings": {
-    "source": "Shared master fallback (westeros-politics.jpg)",
-    "path": "scripts/card-art-source/westeros-politics.jpg"
+    "source": "Individually AI-generated original dark-fantasy medieval oil painting (2026-12-01)",
+    "path": "scripts/card-art-source/unique/events/clash-of-kings.jpg",
+    "provenance": "individual-generated",
+    "sha256": "98c4b11a8de9d9f66f955e49b63b326ae404364d29254157566881056291929e"
   },
   "events/game-of-thrones": {
-    "source": "Shared master fallback (westeros-politics.jpg)",
-    "path": "scripts/card-art-source/westeros-politics.jpg"
+    "source": "Individually AI-generated original dark-fantasy medieval oil painting (2026-12-01)",
+    "path": "scripts/card-art-source/unique/events/game-of-thrones.jpg",
+    "provenance": "individual-generated",
+    "sha256": "263803cd8c62528c24bc5eaedc7caabb0e7c681e54d6989b8c2deb88fa377251"
   },
   "events/dark-wings-dark-words": {
     "source": "Individually AI-generated original event-scene oil painting (prior turn)",
@@ -300,8 +306,10 @@
     "provenance": "individual-generated"
   },
   "events/put-to-the-sword": {
-    "source": "Shared master fallback (westeros-war.jpg)",
-    "path": "scripts/card-art-source/westeros-war.jpg"
+    "source": "Individually AI-generated original dark-fantasy medieval oil painting (2026-12-01)",
+    "path": "scripts/card-art-source/unique/events/put-to-the-sword.jpg",
+    "provenance": "individual-generated",
+    "sha256": "2ddd6b0bed4b484c9c6f805d6a4df84c3cb6b34839144f27b6b75ab21e7af442"
   },
   "events/sea-of-storms": {
     "source": "Individually AI-generated original event-scene oil painting (prior turn)",
@@ -310,20 +318,28 @@
     "provenance": "individual-generated"
   },
   "events/rains-of-autumn": {
-    "source": "Shared master fallback (westeros-war.jpg)",
-    "path": "scripts/card-art-source/westeros-war.jpg"
+    "source": "Individually AI-generated original dark-fantasy medieval oil painting (2026-12-01)",
+    "path": "scripts/card-art-source/unique/events/rains-of-autumn.jpg",
+    "provenance": "individual-generated",
+    "sha256": "74090ccf99c0a74181c84e439989a92df6c66d68671d187994d9ff7a39e4995a"
   },
   "events/feast-for-crows": {
-    "source": "Shared master fallback (westeros-war.jpg)",
-    "path": "scripts/card-art-source/westeros-war.jpg"
+    "source": "Individually AI-generated original dark-fantasy medieval oil painting (2026-12-01)",
+    "path": "scripts/card-art-source/unique/events/feast-for-crows.jpg",
+    "provenance": "individual-generated",
+    "sha256": "b10600e02d959a0b42dc641ae4899dc23986a37366181ccb7f6f6a0bdfa8fc6a"
   },
   "events/web-of-lies": {
-    "source": "Shared master fallback (westeros-war.jpg)",
-    "path": "scripts/card-art-source/westeros-war.jpg"
+    "source": "Individually AI-generated original dark-fantasy medieval oil painting (2026-12-01)",
+    "path": "scripts/card-art-source/unique/events/web-of-lies.jpg",
+    "provenance": "individual-generated",
+    "sha256": "75e285664c334c1cca7de66222fdc34e7c4e0e65f60a5fc1f62e3a36e50ccf29"
   },
   "events/storm-of-swords": {
-    "source": "Shared master fallback (westeros-war.jpg)",
-    "path": "scripts/card-art-source/westeros-war.jpg"
+    "source": "Individually AI-generated original dark-fantasy medieval oil painting (2026-12-01)",
+    "path": "scripts/card-art-source/unique/events/storm-of-swords.jpg",
+    "provenance": "individual-generated",
+    "sha256": "7f377e802df27a7af6bab3c92837dd4aaca2fed78facde35369880335dd4b31d"
   },
   "wildlings/silence-at-the-wall": {
     "source": "Individually AI-generated original dark-fantasy oil painting (2026-11-30)",
@@ -332,8 +348,10 @@
     "sha256": "54716a18efbb41d863886a846a122954974112856eb818937c8c20fb4cbd331c"
   },
   "wildlings/preemptive-raid": {
-    "source": "Shared master fallback (wildlings.jpg)",
-    "path": "scripts/card-art-source/wildlings.jpg"
+    "source": "Individually AI-generated original dark-fantasy medieval oil painting (2026-12-01)",
+    "path": "scripts/card-art-source/unique/wildlings/preemptive-raid.jpg",
+    "provenance": "individual-generated",
+    "sha256": "1a842a1c849780c13b3f7161ee08b8c78b1255f71cdbcccb9df699e87f53aca4"
   },
   "wildlings/rattleshirts-raiders": {
     "source": "Individually AI-generated original dark-fantasy oil painting (2026-11-30)",

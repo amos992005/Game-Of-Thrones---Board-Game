@@ -117,6 +117,8 @@ test("Valyrian Steel Blade is not spent unless its strength changes defeat into 
 test("card-art manifest records individually generated portraits and all 66 valid card files", () => {
   const manifest = JSON.parse(readFileSync(join(process.cwd(), "scripts/card-art-source/unique/source-manifest.json"), "utf8")) as Record<string, { source: string; path: string | null; provenance?: string; sha256?: string }>;
   assert.equal(Object.keys(manifest).length, 66, "source manifest must cover every card image");
+  assert.equal(Object.values(manifest).filter((entry) => entry.provenance === "individual-generated").length, 66, "all 66 cards must use individual-generated artwork");
+  assert.equal(Object.values(manifest).filter((entry) => entry.source.toLowerCase().includes("shared master") || entry.provenance === "shared-master").length, 0, "no card may use a shared master image");
   const houseCardIds = housesData.flatMap((house) => house.cards.map((card) => card.id));
   const uniquePortraits = houseCardIds.map((id) => [manifest[`characters/${id}`], id] as const);
   assert.equal(uniquePortraits.length, 42);

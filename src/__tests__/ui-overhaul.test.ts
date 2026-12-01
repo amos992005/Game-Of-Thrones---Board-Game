@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
@@ -83,12 +84,13 @@ test("marching the last unit exposes the inline Power-token choice", () => {
 test("art manifest records individual provenance for all House cards and every generated image", () => {
   const manifest = JSON.parse(readFileSync(join(root, "scripts/card-art-source/unique/source-manifest.json"), "utf8")) as Record<string, { provenance?: string; path?: string; sha256?: string }>;
   const count = Object.values(manifest).filter((entry) => entry.provenance === "individual-generated").length;
-  // 42 House portraits + 6 previously generated event artworks + 9 new images were accepted this turn.
-  assert.equal(count, 57);
+  assert.equal(count, 66);
   assert.equal(Object.keys(manifest).length, 66);
+  assert.equal(Object.values(manifest).filter((entry) => entry.source.toLowerCase().includes("shared master") || entry.provenance !== "individual-generated").length, 0);
   assert.equal(Object.entries(manifest).filter(([key, value]) => key.startsWith("characters/") && value.provenance === "individual-generated").length, 42);
   for (const entry of Object.values(manifest).filter((value) => value.provenance === "individual-generated")) {
     assert.ok(entry.path && readFileSync(join(root, entry.path)).length > 8192);
     assert.match(entry.sha256 ?? "", /^[a-f0-9]{64}$/);
+    assert.equal(createHash("sha256").update(readFileSync(join(root, entry.path!))).digest("hex"), entry.sha256);
   }
 });
