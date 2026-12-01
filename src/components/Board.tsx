@@ -8,6 +8,7 @@ import {
   GarrisonSeal,
 } from "./BoardPieces";
 import type { MapDecision } from "../engine/planning";
+import { pendingOrders } from "../engine/gameLoop";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Minus,
@@ -96,11 +97,9 @@ export function Board({
 }) {
   const { l, t } = useText();
   const [hover, H] = useState(""),
-    [z, Z] = useState(() =>
-      typeof window !== "undefined" && window.innerWidth < 640 ? 1.7 : 1,
-    ),
-    [view, V] = useState({ x: 371, y: 355 }),
-    [details, D] = useState(false);
+    [z, Z] = useState(0.48),
+    [view, V] = useState({ x: 370, y: 690 });
+  const details = true;
   const svg = useRef<SVGSVGElement>(null),
     mapContent = useRef<SVGGElement>(null),
     liveView = useRef(view),
@@ -117,6 +116,20 @@ export function Board({
     pendingView = useRef<{ x: number; y: number } | null>(null),
     skip = useRef(false);
   const target = territory(hover || selected);
+  const previewArrow: ActionCue | null = action ?? (() => {
+    if (g.phase === "combat" && g.combat?.step === "support") {
+      const from = g.combat.supportAreas[g.combat.supportIndex];
+      const house = from ? g.orderOwners?.[from] : undefined;
+      return from && house ? { id: `support-preview-${from}`, kind: "support", house, from, to: g.combat.area } : null;
+    }
+    if ((decision.kind === "march" || decision.kind === "raid") && decision.areas.includes(hover)) {
+      const kind = decision.kind === "raid" ? "raid" : "march";
+      const from = pendingOrders(g, kind)[0]?.[0];
+      const house = from ? g.orderOwners?.[from] : undefined;
+      return from && house ? { id: `preview-${kind}-${from}-${hover}`, kind, house, from, to: hover } : null;
+    }
+    return null;
+  })();
   useEffect(() => {
     onPreview(hover);
   }, [hover, onPreview]);
@@ -161,14 +174,7 @@ export function Board({
           <Compass />
           {t("Westeros campaign map", "מפת וסטרוז")}
         </h2>
-        <button
-          className="subtle"
-          onClick={() => D(!details)}
-          aria-pressed={details}
-        >
-          <Layers size={15} />
-          {t("Details", "פרטים")} <ChevronDown size={12} />
-        </button>
+
       </div>
       <ActionBanner cue={action} speed={actionSpeed} onSpeedChange={onActionSpeedChange} announcement={g.decisionAnnouncement} />
       <div className="mapField" dir="ltr">
@@ -276,14 +282,7 @@ export function Board({
             />
             {navalBorders.map((d, i) => (
               <g key={i}>
-                <path
-                  d={d}
-                  fill="none"
-                  stroke="#f4ead4"
-                  strokeWidth="6"
-                  opacity=".82"
-                />
-                <path d={d} fill="none" stroke="#d92626" strokeWidth="3" />
+                <path d={d} fill="none" stroke="rgba(210,235,255,.65)" strokeWidth="2.2" strokeDasharray="9 8" />
               </g>
             ))}
             {mapData
@@ -301,19 +300,7 @@ export function Board({
               .filter((r) => r.type === "sea")
               .map((r) => (
                 <g key={`sea-border-${r.id}`} pointerEvents="none">
-                  <path
-                    d={geo[r.id].d}
-                    fill="none"
-                    stroke="#f4ead4"
-                    strokeWidth="6"
-                    opacity=".82"
-                  />
-                  <path
-                    d={geo[r.id].d}
-                    fill="none"
-                    stroke="#d92626"
-                    strokeWidth="2.8"
-                  />
+                  <path d={geo[r.id].d} fill="none" stroke="rgba(210,235,255,.65)" strokeWidth="2.2" strokeDasharray="9 8" />
                 </g>
               ))}
             <image
@@ -344,6 +331,10 @@ export function Board({
                   />
                 </g>
               ))}
+            {mapData.filter((r) => r.type === "land").map((r) => {
+              const house = owner(g, r);
+              return house ? <path key={`ownership-${r.id}`} className="ownershipGlow" d={geo[r.id].d} fill={palette[house]} fillOpacity=".075" stroke={palette[house]} strokeWidth="7" strokeOpacity=".48" pointerEvents="none"/> : null;
+            })}
             <text x="622" y="502" className="waterPlace" textAnchor="middle">
               {t("The Bite", "הנגיסה")}
             </text>
@@ -470,14 +461,6 @@ export function Board({
                     <g
                       transform={`translate(${labelX - p.x} ${labelY - p.y + (r.type === "port" ? 0 : 0)})`}
                     >
-                      {r.type === "land" && (
-                        <path
-                          d={`M${-width / 2} -12Q0 -14 ${width / 2} -12l-2 7 2 7Q0 4 ${-width / 2} 2l2-7Z`}
-                          fill="#f5ead1"
-                          stroke="#91784f"
-                          strokeWidth=".9"
-                        />
-                      )}
                       <text
                         textAnchor="middle"
                         className={
@@ -513,22 +496,22 @@ export function Board({
                       </text>
                     </g>
                     {details && <g className="resourceMarks" transform={`translate(${unitX - p.x - resources.length * 8.5} ${unitY - p.y + (r.type === "land" ? 10 : 0)})`}>{resources.map((k, i) => <use key={i} href={"#" + k + "-piece"} x={i * 17} width="17" height="20" />)}</g>}
-                    <g transform={`translate(${r.type === "land" ? 12 - a.units.length * 11 : unitX - p.x - (a.units.length - 1) * 11} ${r.type === "land" ? (details && resources.length ? 40 : 14) : unitY - p.y})`}>
-                      {a.units.map((u, i) => <g key={i} transform={`translate(${i * 22} 0)`}><UnitPiece type={u.type} house={u.house} /></g>)}
+                    <g transform={`translate(${r.type === "land" ? -(a.units.length - 1) * 21 : unitX - p.x - (a.units.length - 1) * 21} ${r.type === "land" ? (resources.length ? 42 : 18) : unitY - p.y})`}>
+                      {a.units.map((u, i) => <g key={i} transform={`translate(${i * 42} 0)`}><UnitPiece type={u.type} house={u.house} /></g>)}
                     </g>
                     {details && (a.garrison || a.neutralForce) > 0 && <g transform="translate(24 -26)"><GarrisonSeal n={a.garrison || a.neutralForce} /></g>}
                     {g.orders[r.id] && (
                       <g
-                        transform={`translate(${orderX - p.x} ${orderY - p.y}) scale(.7)`}
+                        transform={`translate(${orderX - p.x} ${orderY - p.y}) scale(1)`}
                       >
-                        <OrderPiece id={g.orders[r.id]} back={g.player} />
+                        <OrderPiece id={g.orders[r.id]} back={g.phase === "planning" ? g.orderOwners?.[r.id] : undefined} />
                       </g>
                     )}
                   </g>
                 </g>
               );
             })}
-            <ActionAnimationOverlay cue={action} speed={actionSpeed} />
+            <ActionAnimationOverlay cue={previewArrow} speed={actionSpeed} />
           </g>
         </svg>
         <div className="mapPlate">

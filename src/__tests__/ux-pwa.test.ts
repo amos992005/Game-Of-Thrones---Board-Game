@@ -53,5 +53,8 @@ test("PWA manifest, subpath-safe html, icons and Pages deployment workflow are c
   assert.match(workflow, /branches: \[main\]/);
   assert.match(workflow, /workflow_dispatch/);
   assert.match(workflow, /cp dist\/index\.html dist\/404\.html/);
+  assert.match(workflow, /touch dist\/\.nojekyll/);
+  assert.match(workflow, /enablement:\s*true/);
+  assert.match(workflow, /npm ci \|\| npm install/);
   assert.match(workflow, /actions\/deploy-pages/);
 });
