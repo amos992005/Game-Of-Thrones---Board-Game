@@ -14,6 +14,7 @@ import { orderSet } from "./planning";
 import { advanceActionStep } from "./gameLoop";
 import { checkVictory } from "./victory";
 import { chooseCardToDiscard, chooseCombatCard, chooseCombatSupport, chooseDisruptiveOrder, chooseDoranTrack, chooseRetreatDestination, shouldUseValyrianBlade } from "./ai";
+import { recordBetrayal, recordPactHonored, shouldHonorPact, supportPactFor } from "./diplomacy";
 
 const regions = Object.fromEntries(mapData.map((r) => [r.id, r]));
 const cardById = new Map(
@@ -169,7 +170,16 @@ function advanceSupport(g: GameState, b: CombatState): GameState {
     }
     if (h === g.player)
       return set(g, { ...b, supportIndex: i, step: "support" });
-    const side: CombatSide = chooseCombatSupport(g, b, h);
+    let side: CombatSide = chooseCombatSupport(g, b, h);
+    const pledge = supportPactFor(g, h, b.area);
+    if (pledge) {
+      const beneficiary = pledge.beneficiary ?? pledge.proposer;
+      const requested: CombatSide = beneficiary === b.attacker ? "attacker" : beneficiary === b.defender ? "defender" : "none";
+      if (shouldHonorPact(g, pledge, h)) side = requested;
+      else if (side === requested) side = "none";
+      if (side === requested) g = recordPactHonored(g, pledge, h, `support:${b.area}`);
+      else g = recordBetrayal(g, h, beneficiary, pledge, "withholding promised combat support");
+    }
     for (const id of eligible) b.supports[id] = side;
     b.supportIndex = i + 1;
   }
@@ -250,6 +260,13 @@ export function chooseSupport(
   const eligible = b.supportAreas.filter(
     (id) => owner(g, id) === h && supportCan(g, b, id),
   );
+  const pledge = supportPactFor(g, h, b.area);
+  if (pledge) {
+    const beneficiary = pledge.beneficiary ?? pledge.proposer;
+    const requested: CombatSide = beneficiary === b.attacker ? "attacker" : beneficiary === b.defender ? "defender" : "none";
+    if (side === requested) g = recordPactHonored(g, pledge, h, `support:${b.area}`);
+    else g = recordBetrayal(g, h, beneficiary, pledge, "withholding promised combat support");
+  }
   if (!eligible.length && side !== "none")
     throw new Error("This House has no eligible supporting units");
   for (const id of eligible) {

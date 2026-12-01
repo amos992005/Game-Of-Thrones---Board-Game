@@ -1,0 +1,46 @@
+.diplomacyNav { position: relative; }
+.diplomacyCount, .oathBadge i { display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; color: #1e1910; background: #e8c77c; font-size: 10px; font-style: normal; font-weight: 800; }
+.oathBadge { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border: 1px solid #9a7b43; border-radius: 99px; color: #f2dda7; background: #282317; }
+.oathBadge i { position: absolute; top: -7px; inset-inline-end: -6px; }
+.diplomacyPanel { display: grid; gap: 14px; }
+.diplomacyPanel .panel { padding: 14px; border: 1px solid #4d4837; border-radius: 8px; background: #1e1d17; }
+.diplomacyStatus { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.diplomacyStatus small { color: #c9ad6f; letter-spacing: .15em; font-size: 9px; }
+.diplomacyStatus h3 { margin: 4px 0; color: #ead8ad; font: 600 18px var(--title); }
+.diplomacyStatus p, .emptyRaven p { max-width: 480px; margin: 0; color: #aaa694; font-size: 12px; }
+.diplomacyPanel .panelHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.diplomacyPanel .panelHead h2 { margin: 0; font: 600 17px var(--title); }
+.diplomacyRows { display: grid; gap: 5px; }
+.diplomacyRow { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 9px; border-bottom: 1px solid #ffffff12; color: #c9c4b5; font-size: 12px; }
+.diplomacyHouse { display: inline-flex; align-items: center; gap: 7px; min-width: 140px; color: #eee4cf; font-weight: 600; }
+.diplomacyHouse small { color: #8e8c80; font-size: 9px; }
+.diplomacyMetric { margin-inline-start: auto; color: #a8a18e; }
+.diplomacyMetric b { color: #e4d09b; }
+.diplomacyActions, .diplomacyCompose { display: flex; gap: 8px; align-items: center; margin-inline-start: auto; }
+.diplomacyCompose { justify-content: flex-start; flex-wrap: wrap; margin: 0; }
+.diplomacyCompose label { display: grid; gap: 5px; color: #b7b09d; font-size: 11px; }
+.diplomacyCompose select, .combatQuickNegotiate select { min-width: 175px; padding: 8px; border: 1px solid #62583b; border-radius: 4px; color: #eee2c3; background: #171610; }
+.diplomacyCompose button, .diplomacyActions button, .combatQuickNegotiate button { padding: 8px 12px; border: 1px solid #78663d; border-radius: 4px; color: #ebdba9; background: #302817; }
+.diplomacyCompose button:disabled { opacity: .5; }
+.diplomacyMessage { margin: 10px 0 0; color: #e6cb85; font-size: 12px; }
+.diplomacyLog { max-height: 230px; overflow: auto; }
+.diplomacyEvent { margin: 0; padding: 8px 4px; border-bottom: 1px solid #ffffff12; color: #bdb6a2; font-size: 12px; line-height: 1.5; }
+.diplomacyEvent.betrayal { color: #f0a18f; }
+.diplomacyEvent.honored, .diplomacyEvent.accepted { color: #c3d4a7; }
+.combatQuickNegotiate { display: flex; gap: 5px; align-items: center; }
+.combatQuickNegotiate select { min-width: 130px; padding: 6px; font-size: 11px; }
+.combatQuickNegotiate button { padding: 6px 8px; white-space: nowrap; font-size: 11px; }
+@media (max-width: 780px) {
+  .diplomacyStatus { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .diplomacyMetric { margin-inline-start: 0; }
+  .diplomacyActions { margin-inline-start: 0; }
+  .combatQuickNegotiate { flex-wrap: wrap; }
+}
+.pactDecisionShade { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; background: #050504d9; backdrop-filter: blur(4px); }
+.pactDecisionCard { width: min(560px, 100%); padding: 26px; border: 1px solid #a9874b; border-radius: 10px; background: linear-gradient(150deg, #2b271b, #171611 65%); box-shadow: 0 20px 70px #000b; color: #eee5cf; }
+.pactDecisionCard > small { color: #d6b76f; letter-spacing: .18em; font-size: 10px; }
+.pactDecisionCard h2 { margin: 8px 0 12px; font: 600 26px var(--title); }
+.pactDecisionCard p { color: #c3bba7; line-height: 1.65; }
+.pactDecisionCard > div { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.pactDecisionCard button { padding: 11px 14px; border: 1px solid #8a7547; border-radius: 5px; color: #f0dfb6; background: #302817; }
+.pactDecisionCard .betrayButton { border-color: #874c3d; color: #f3c2b6; background: #38201b; }

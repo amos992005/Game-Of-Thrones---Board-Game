@@ -6,6 +6,8 @@ import { UnitPiece } from "./BoardPieces";
 import { Guide, OrderPicker } from "./Planning";
 import { planningDecision, occupied, placeOrder } from "../engine/planning";
 import { RealmLedger } from "./RealmLedger";
+import { DiplomacyModal } from "./DiplomacyModal";
+import "./diplomacy.css";
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import {
@@ -28,6 +30,7 @@ import {
   Anchor,
 } from "lucide-react";
 import { createGame } from "../engine/setup";
+import { resolvePactDecision } from "../engine/actionPhase";
 import { mapData } from "../data/mapData";
 import { armyLimits } from "../data/westerosData";
 import { areaName, type Lang } from "../i18n";
@@ -125,6 +128,7 @@ function Table({ toggle }: { toggle: () => void }) {
     saves: t("Save & load", "שמירה וטעינה"),
     houses: t("House dossier", "תיק הבית"),
     cards: t("Card library", "ספריית קלפים"),
+    diplomacy: t("Diplomacy & Ravens", "דיפלומטיה ועורבים"),
   };
   return (
     <>
@@ -158,6 +162,11 @@ function Table({ toggle }: { toggle: () => void }) {
           <button onClick={() => M("cards")}>
             <BookOpen />
             {t("Card Library", "ספריית קלפים")}
+          </button>
+          <button onClick={() => M("diplomacy")} className={modal === "diplomacy" ? "navOn diplomacyNav" : "diplomacyNav"}>
+            <Link2 />
+            {t("Diplomacy", "דיפלומטיה")}
+            {!!g.incomingRavens?.length && <span className="diplomacyCount">{g.incomingRavens.length}</span>}
           </button>
         </nav>
         <div className="topActions">
@@ -224,6 +233,10 @@ function Table({ toggle }: { toggle: () => void }) {
               {w(g.player)}
             </span>
             <PlayerPowerBadge g={g} />
+            <button className="oathBadge" onClick={() => M("diplomacy")} aria-label={t("Open diplomacy", "פתיחת דיפלומטיה")}>
+              <Link2 size={15} /> <b>{g.oathReputation ?? 70}</b>
+              {!!g.incomingRavens?.length && <i>{g.incomingRavens.length}</i>}
+            </button>
           </div>
         </div>
         <Guide g={g} decision={decision} choose={choose} />
@@ -291,9 +304,21 @@ function Table({ toggle }: { toggle: () => void }) {
           {t("A GAME OF THRONES · SECOND EDITION", "משחקי הכס · מהדורה שנייה")}
         </footer>
       </main>
+      {g.pendingPactDecision && (
+        <div className="pactDecisionShade" role="presentation">
+          <section className="pactDecisionCard" role="alertdialog" aria-modal="true" aria-label={t("Oath at the crossroads", "שבועה בצומת") }>
+            <small>{t("THE MOMENT OF TRUTH", "רגע האמת")}</small>
+            <h2>{t("Honor or betray?", "לכבד או לבגוד?")}</h2>
+            <p>{t(`You promised House ${w(g.pendingPactDecision.counterpart)} not to ${g.pendingPactDecision.kind === "march" ? "march into" : "raid"} ${areaName(l, territory(g.pendingPactDecision.targetArea))}. This promise is not binding: choose whether to keep your word.`, `הבטחתם לבית ${w(g.pendingPactDecision.counterpart)} שלא ${g.pendingPactDecision.kind === "march" ? "לצעוד אל" : "לפשוט על"} ${g.pendingPactDecision.targetArea}. ההבטחה אינה מחייבת: בחרו אם לעמוד במילתכם.`)}</p>
+            <div><button className="gold" onClick={() => updateGame(resolvePactDecision(g, true))}>{t("Honor the pact", "כבדו את ההסכם")}</button><button className="betrayButton" onClick={() => updateGame(resolvePactDecision(g, false))}>{t("Betray and proceed", "בגדו והמשיכו")}</button></div>
+          </section>
+        </div>
+      )}
       {modal && (
         <Dialog toggle={toggle} title={titles[modal]} close={() => M("")}>
-          {modal === "order" ? (
+          {modal === "diplomacy" ? (
+            <DiplomacyModal g={g} update={replace} />
+          ) : modal === "order" ? (
             <OrderPicker
               g={g}
               area={sel}

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { mapData } from "../data/mapData";
 import { housesData } from "../data/housesData";
 import { packs } from "../engine/session";
+import { ensureDiplomacy } from "../engine/diplomacy";
 const house = z.enum([
   "stark",
   "lannister",
@@ -123,6 +124,30 @@ const snapshot = z
     restrictions: z.array(z.enum(orderIds)).optional(),
     wildlingCard: z.string().optional(),
     wildlingThreat: natural.max(12).multipleOf(2),
+    relations: z.partialRecord(house, z.partialRecord(house, z.object({ trust: z.number(), grudge: z.number() }))).optional(),
+    oathReputation: z.number().optional(),
+    activePacts: z.array(z.object({
+      id: z.string(), type: z.enum(["non_aggression", "support_pledge", "joint_target"]), proposer: house, recipient: house,
+      round: natural, expiresRound: natural, targetTerritory: z.string().optional(), targetHouse: house.optional(),
+      combatArea: z.string().optional(), beneficiary: house.optional(),
+    })).optional(),
+    incomingRavens: z.array(z.object({
+      id: z.string(), type: z.enum(["non_aggression", "support_pledge", "joint_target"]), proposer: house, recipient: house,
+      round: natural, expiresRound: natural, targetTerritory: z.string().optional(), targetHouse: house.optional(),
+      combatArea: z.string().optional(), beneficiary: house.optional(),
+    })).optional(),
+    diplomacyLog: z.array(z.object({
+      id: z.string(), round: natural, kind: z.enum(["proposal", "accepted", "declined", "honored", "betrayal"]),
+      actor: house, counterpart: house, pactType: z.enum(["non_aggression", "support_pledge", "joint_target"]).optional(),
+      pactId: z.string().optional(), key: z.string().optional(), message: z.object({ en: z.string(), he: z.string() }),
+    })).optional(),
+    diplomacyProposalsRound: z.number().optional(),
+    pendingPactDecision: z.object({
+      pactId: z.string(), actor: house, counterpart: house, kind: z.enum(["raid", "march"]),
+      orderArea: z.string(), targetArea: z.string(), from: z.string().optional(), to: z.string().optional(),
+      selection: z.partialRecord(z.enum(["ship", "footman", "knight", "siege-engine"]), natural).optional(),
+      leavePowerToken: z.boolean().optional(), approved: z.boolean().optional(),
+    }).optional(),
     tracks: z.object({ ironThrone: track, fiefdoms: track, kingsCourt: track }),
     areas: z.record(
       z.enum(mapData.map((r) => r.id)),
@@ -174,7 +199,7 @@ const snapshot = z
       }),
     "Invalid house deck",
   );
-export const decodeSave = (raw: unknown): GameState => snapshot.parse(raw);
+export const decodeSave = (raw: unknown): GameState => ensureDiplomacy(snapshot.parse(raw) as GameState);
 export const saveLocal = (s: GameState) =>
   localStorage.setItem("agot:table:v2", JSON.stringify(decodeSave(s)));
 export function loadLocal() {

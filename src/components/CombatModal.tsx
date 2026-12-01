@@ -26,6 +26,7 @@ import type {
 import { areaName } from "../i18n";
 import { territory, useText, Sigil } from "./shared";
 import { HousePortrait } from "./CardArt";
+import { submitPactProposal } from "../engine/diplomacy";
 
 const abilityCopy: Record<string, [string, string]> = {
   "stannis-baratheon": [
@@ -141,6 +142,7 @@ export function CombatModal({
   const battle = g.combat;
   const [casualtyPicks, setCasualtyPicks] = useState<number[]>([]);
   const [retreatPick, setRetreatPick] = useState("");
+  const [negotiateHouse, setNegotiateHouse] = useState<HouseId | "">("");
   const label = (id: string) => areaName(l, territory(id));
   const houseName = (id: HouseId) => w(id);
   const abilityText = (card: {
@@ -307,6 +309,18 @@ export function CombatModal({
           <div>
             <small>{t("BATTLE IN", "קרב באזור")}</small>
             <h2>{label(battle.area)}</h2>
+          </div>
+          <div className="combatQuickNegotiate">
+            <select aria-label={t("House to negotiate with", "בית למשא ומתן")} value={negotiateHouse} onChange={(event) => setNegotiateHouse(event.target.value as HouseId | "")}>
+              <option value="">{t("Quick negotiate…", "משא ומתן מהיר…")}</option>
+              {housesData.filter((house) => house.id !== g.player && !!g.bots[house.id]).map((house) => <option key={house.id} value={house.id}>{house.name}</option>)}
+            </select>
+            <button disabled={!negotiateHouse} onClick={() => {
+              if (!negotiateHouse) return;
+              const result = submitPactProposal(g, negotiateHouse, { type: "support_pledge", combatArea: battle.area }, g.player);
+              update({ ...result.state, decisionAnnouncement: result.response?.response });
+              setNegotiateHouse("");
+            }}>{t("Ask for support", "בקשת תמיכה")}</button>
           </div>
           <strong className="combatStep">
             {t("STEP", "שלב")}{" "}

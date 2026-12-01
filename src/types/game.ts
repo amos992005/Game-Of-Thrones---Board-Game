@@ -75,6 +75,33 @@ export interface Bot {
   difficulty: "easy" | "medium" | "hard";
   personality: "honor" | "balanced" | "opportunist" | "random";
 }
+export type PactType = "non_aggression" | "support_pledge" | "joint_target";
+export interface DiplomaticPact {
+  id: string;
+  type: PactType;
+  proposer: HouseId;
+  recipient: HouseId;
+  round: number;
+  expiresRound: number;
+  targetTerritory?: string;
+  targetHouse?: HouseId;
+  combatArea?: string;
+  beneficiary?: HouseId;
+}
+export interface DiplomaticProposal extends Omit<DiplomaticPact, "expiresRound"> {
+  expiresRound: number;
+}
+export interface DiplomacyLogEntry {
+  id: string;
+  round: number;
+  kind: "proposal" | "accepted" | "declined" | "honored" | "betrayal";
+  actor: HouseId;
+  counterpart: HouseId;
+  pactType?: PactType;
+  pactId?: string;
+  key?: string;
+  message: { en: string; he: string };
+}
 export interface GameState {
   orders: Record<string, OrderId>;
   player: HouseId;
@@ -108,6 +135,25 @@ export interface GameState {
   restrictions?: OrderId[];
   wildlingCard?: string;
   decisionAnnouncement?: { en: string; he: string };
+  relations?: Partial<Record<HouseId, Partial<Record<HouseId, { trust: number; grudge: number }>>>>;
+  oathReputation?: number;
+  activePacts?: DiplomaticPact[];
+  incomingRavens?: DiplomaticProposal[];
+  diplomacyLog?: DiplomacyLogEntry[];
+  diplomacyProposalsRound?: number;
+  pendingPactDecision?: {
+    pactId: string;
+    actor: HouseId;
+    counterpart: HouseId;
+    kind: "raid" | "march";
+    orderArea: string;
+    targetArea: string;
+    from?: string;
+    to?: string;
+    selection?: Partial<Record<Unit, number>>;
+    leavePowerToken?: boolean;
+    approved?: boolean;
+  };
   wildlingThreat: number;
   tracks: Record<Track, HouseId[]>;
   areas: Record<

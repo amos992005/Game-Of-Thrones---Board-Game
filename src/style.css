@@ -142,6 +142,7 @@ footer,
 }
 .mast nav button {
   position: relative;
+  white-space: nowrap;
   gap: 7px;
   color: #a9ac9f;
   font-weight: 500;

@@ -45,8 +45,9 @@
     "sha256": "3f958d363676e0ffd45d53152e773978e6e70602d569d1fe35b2d570bf19f541"
   },
   "characters/tyrion-lannister": {
-    "source": "Shared master fallback (house-lannister.jpg)",
-    "path": "scripts/card-art-source/house-lannister.jpg"
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/tyrion-lannister.jpg",
+    "sha256": "498ba9e9004620ae585066f36bf9b867b2226cd472b904e9e517bd84e0beacd4"
   },
   "characters/ser-kevan-lannister": {
     "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
@@ -126,32 +127,39 @@
     "path": "scripts/card-art-source/house-greyjoy.jpg"
   },
   "characters/mace-tyrell": {
-    "source": "Shared master fallback (house-tyrell.jpg)",
-    "path": "scripts/card-art-source/house-tyrell.jpg"
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/mace-tyrell.jpg",
+    "sha256": "c7e57b049cd147cc935c5e7ac5dd0476ce4a98bee1b8204c840a78785b37327c"
   },
   "characters/ser-loras-tyrell": {
-    "source": "Shared master fallback (house-tyrell.jpg)",
-    "path": "scripts/card-art-source/house-tyrell.jpg"
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/ser-loras-tyrell.jpg",
+    "sha256": "a7a6b6f58718651ba7954e0776a6c87cf2ddf84ab3aa8136c2a24eba06fb0878"
   },
   "characters/ser-garlan-tyrell": {
-    "source": "Shared master fallback (house-tyrell.jpg)",
-    "path": "scripts/card-art-source/house-tyrell.jpg"
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/ser-garlan-tyrell.jpg",
+    "sha256": "bf34cb7ef59d3d154032acb8f0c70c2272dee762eb12ee37daf63947a763305a"
   },
   "characters/randyll-tarly": {
-    "source": "Shared master fallback (house-tyrell.jpg)",
-    "path": "scripts/card-art-source/house-tyrell.jpg"
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/randyll-tarly.jpg",
+    "sha256": "6f795bc2dd5825ff71203ef06062719309aa2b3244cf0b8820e8062e1a8ad546"
   },
   "characters/alester-florent": {
-    "source": "Shared master fallback (house-tyrell.jpg)",
-    "path": "scripts/card-art-source/house-tyrell.jpg"
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/alester-florent.jpg",
+    "sha256": "f17ddfe1930c29c82d362bf8d521f02c1afeaee5758884a64fb30fd3bfa2c1df"
   },
   "characters/margaery-tyrell": {
-    "source": "Shared master fallback (house-tyrell.jpg)",
-    "path": "scripts/card-art-source/house-tyrell.jpg"
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/margaery-tyrell.jpg",
+    "sha256": "adfdc0e91536a7ef6321ffda7bc2a2547f261b3a1dd7a6608977c1fe6af2c348"
   },
   "characters/queen-of-thorns": {
-    "source": "Shared master fallback (house-tyrell.jpg)",
-    "path": "scripts/card-art-source/house-tyrell.jpg"
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/queen-of-thorns.jpg",
+    "sha256": "7cb02df44e18519aa4168246a6f1e7170ac52379fcce9682e9f7ddd78d84ad82"
   },
   "characters/the-red-viper": {
     "source": "Individually AI-generated original character oil painting (prior turn)",
@@ -159,12 +167,14 @@
     "sha256": "d463a9ebad1754fe07100206a0312de24d96407b84c777fc2e9faa51d393f50f"
   },
   "characters/areo-hotah": {
-    "source": "Shared master fallback (house-martell.jpg)",
-    "path": "scripts/card-art-source/house-martell.jpg"
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/areo-hotah.jpg",
+    "sha256": "e188e9fa08d406b068936e8e0bba33b04b83c9ae66ab0a67ad55b00359356b23"
   },
   "characters/obara-sand": {
-    "source": "Shared master fallback (house-martell.jpg)",
-    "path": "scripts/card-art-source/house-martell.jpg"
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/obara-sand.jpg",
+    "sha256": "8fc4086a6da06f90081650d11d332a5bea8802c0192d8c408b2cf99060c832d6"
   },
   "characters/darkstar": {
     "source": "Shared master fallback (house-martell.jpg)",

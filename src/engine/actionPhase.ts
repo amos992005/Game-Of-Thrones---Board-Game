@@ -6,6 +6,7 @@ import { advanceActionStep, pendingOrders } from "./gameLoop";
 import { checkVictory } from "./victory";
 import { beginCombat } from "./combat";
 import { chooseMarchDestination } from "./ai";
+import { nonAggressionPactFor, recordActionPactViolation, recordBetrayal, recordPactHonored, shouldHonorPact } from "./diplomacy";
 
 const byId = Object.fromEntries(mapData.map((r) => [r.id, r]));
 const ownerAt = (g: GameState, area: string) =>
@@ -102,6 +103,18 @@ export function resolveRaid(
   const actor = g.orderOwners?.[area];
   if (!actor) throw new Error("Raid order has no owner");
   const victim = target ? ownerAt(g, target) : null;
+  const protectedPact = target ? nonAggressionPactFor(g, actor, target) : undefined;
+  const approvedBetrayal = !!protectedPact && g.pendingPactDecision?.pactId === protectedPact.id && g.pendingPactDecision.approved;
+  if (protectedPact && victim && victim !== actor && actor === g.player && !approvedBetrayal) {
+    return { ...g, pendingPactDecision: {
+      pactId: protectedPact.id, actor, counterpart: protectedPact.proposer === actor ? protectedPact.recipient : protectedPact.proposer,
+      kind: "raid", orderArea: area, targetArea: target!,
+    } };
+  }
+  if (approvedBetrayal) g = { ...g, pendingPactDecision: undefined };
+  if (protectedPact && victim && victim !== actor && actor !== g.player && shouldHonorPact(g, protectedPact, actor)) {
+    return after(withResolved(recordPactHonored(g, protectedPact, actor, `raid:${target}`), "raid", area));
+  }
   let houses = g.houses;
   if (victim && orderKind(g, target!) === "powerOrder")
     houses = {
@@ -120,7 +133,9 @@ export function resolveRaid(
     orders = { ...g.orders };
     delete orders[target];
   }
-  return after(withResolved({ ...g, houses, orders }, "raid", area));
+  let next = after(withResolved({ ...g, houses, orders }, "raid", area));
+  if (target && victim && victim !== actor && actor !== g.player) next = recordActionPactViolation(next, actor, target, "raid");
+  return next;
 }
 
 export type MarchSelection = Partial<Record<Unit, number>>;
@@ -217,6 +232,18 @@ export function march(
   if (combat && leavePowerToken && g.houses[house].power < 1)
     throw new Error("No Power token available to leave");
   if (combat) {
+    const protectedPact = nonAggressionPactFor(g, house, to);
+    const approvedBetrayal = !!protectedPact && g.pendingPactDecision?.pactId === protectedPact.id && g.pendingPactDecision.approved;
+    if (protectedPact && defender && defender !== house && house === g.player && !approvedBetrayal) {
+      return { ...g, pendingPactDecision: {
+        pactId: protectedPact.id, actor: house, counterpart: protectedPact.proposer === house ? protectedPact.recipient : protectedPact.proposer,
+        kind: "march", orderArea: from, targetArea: to, from, to, selection, leavePowerToken,
+      } };
+    }
+    if (approvedBetrayal) g = { ...g, pendingPactDecision: undefined };
+    if (protectedPact && defender && defender !== house && house !== g.player && shouldHonorPact(g, protectedPact, house)) {
+      return passMarch(recordPactHonored(g, protectedPact, house, `march:${to}`), from);
+    }
     const started = beginCombat(
       g,
       from,
@@ -227,7 +254,7 @@ export function march(
     );
     if (started.combat && leavePowerToken && source.controlToken !== house)
       started.combat.choices.sourcePowerSpent = "yes";
-    return started;
+    return house !== g.player ? recordActionPactViolation(started, house, to, "march") : started;
   }
   const areas = {
     ...g.areas,
@@ -480,4 +507,23 @@ export function resolveBotMarch(g: GameState, from: string): GameState {
       /* try the next candidate */
     }
   return passMarch(g, from);
+}
+
+/** Resolve the player's moment-of-truth choice for a non-aggression pact. */
+export function resolvePactDecision(g: GameState, honor: boolean): GameState {
+  const decision = g.pendingPactDecision;
+  if (!decision || decision.actor !== g.player) throw new Error("No player pact decision is pending");
+  const pact = g.activePacts?.find((entry) => entry.id === decision.pactId);
+  if (!pact) throw new Error("The pact is no longer active");
+  if (honor) {
+    const next = recordPactHonored(g, pact, decision.actor, `${decision.kind}:${decision.targetArea}`);
+    const cleared = { ...next, pendingPactDecision: undefined };
+    return decision.kind === "raid" ? resolveRaid(cleared, decision.orderArea) : passMarch(cleared, decision.orderArea);
+  }
+  const betrayed = recordBetrayal(g, decision.actor, decision.counterpart, pact, decision.kind === "march" ? "marching into a protected territory" : "raiding a protected territory");
+  const approved = { ...betrayed, pendingPactDecision: { ...decision, approved: true } };
+  const result = decision.kind === "raid"
+    ? resolveRaid(approved, decision.orderArea, decision.targetArea)
+    : march(approved, decision.from!, decision.to!, decision.selection, decision.leavePowerToken);
+  return { ...result, decisionAnnouncement: betrayed.decisionAnnouncement };
 }

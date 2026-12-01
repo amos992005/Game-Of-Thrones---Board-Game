@@ -4,12 +4,14 @@ import type { GameState, HouseId } from "../types/game";
 import { legalOrders, orderSet, type OrderId } from "./planning";
 import { choosePlanningOrder, chooseRavenDecision } from "./ai";
 import { advanceWesterosRound } from "./westerosPhase";
+import { prepareDiplomacyRound } from "./diplomacy";
 
 const houses = housesData.map((h) => h.id);
 
 /** Begin a fresh planning step while preserving event restrictions for that round. */
 export function startPlanning(g: GameState): GameState {
   if (g.round > 10) return { ...g, phase: "gameOver" };
+  g = prepareDiplomacyRound(g);
   return {
     ...g,
     phase: "planning",

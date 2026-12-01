@@ -3,6 +3,7 @@ import { mapData } from "../data/mapData";
 import type { GameState, Track, HouseId, Bot } from "../types/game";
 
 import { session } from "./session";
+import { ensureDiplomacy } from "./diplomacy";
 export function createGame(
   player: HouseId = "stark",
   bots: Partial<Record<HouseId, Bot>> = {},
@@ -44,12 +45,17 @@ export function createGame(
     [...housesData]
       .sort((a, b) => a.tracks[track] - b.tracks[track])
       .map((h) => h.id);
-  return {
+  return ensureDiplomacy({
     version: 2,
     orders: {},
     ...session(player, bots, seed),
     round: 1,
     phase: "planning",
+    oathReputation: 70,
+    activePacts: [],
+    incomingRavens: [],
+    diplomacyLog: [],
+    diplomacyProposalsRound: -1,
     wildlingThreat: 2,
     areas,
     houses,
@@ -58,5 +64,5 @@ export function createGame(
       fiefdoms: order("fiefdoms"),
       kingsCourt: order("kingsCourt"),
     },
-  };
+  });
 }
