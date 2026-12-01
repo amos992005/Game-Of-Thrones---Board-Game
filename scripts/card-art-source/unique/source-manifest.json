@@ -1,0 +1,356 @@
+{
+  "characters/eddard-stark": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/eddard-stark.jpg",
+    "provenance": "individual-generated",
+    "sha256": "6a56c4a3d4fc98bede78b1436de8b5635abc161ee2bf0b9eb1390193613dfa54"
+  },
+  "characters/robb-stark": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/robb-stark.jpg",
+    "provenance": "individual-generated",
+    "sha256": "6290230f224b3804ffff130a4045c5cefb1cf9070f06fd558099dc89c1bf9750"
+  },
+  "characters/roose-bolton": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/roose-bolton.jpg",
+    "provenance": "individual-generated",
+    "sha256": "f3e0ac7c78b1b655b321380db6493fb12745c58ad2a02c725b462acc0a7afd30"
+  },
+  "characters/greatjon-umber": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/greatjon-umber.jpg",
+    "provenance": "individual-generated",
+    "sha256": "1470cbf9f5beafc4bcdbdd1f6a6cc9094f9063ab3b3575da076b2b23167fbf02"
+  },
+  "characters/ser-rodrick-cassel": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/ser-rodrick-cassel.jpg",
+    "provenance": "individual-generated",
+    "sha256": "c89a8be7f1f82709f2c77f83d1c105a17f1c35ec4607c8468a3a2fd0784fef2a"
+  },
+  "characters/the-blackfish": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/the-blackfish.jpg",
+    "provenance": "individual-generated",
+    "sha256": "ee81f19bbba821aae317c3125ecd83922b69db89143d2e9a53f8ef45c69c3fc9"
+  },
+  "characters/catelyn-stark": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/catelyn-stark.jpg",
+    "provenance": "individual-generated",
+    "sha256": "ccb3596303a5478b356a7b6752aa01430ed16313fcb2574a0eb2c385fe368af3"
+  },
+  "characters/tywin-lannister": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/tywin-lannister.jpg",
+    "provenance": "individual-generated",
+    "sha256": "d494b311f075a8f67d10f3c7be07e3e59ff83b2f3b423421f9f2176ca34ff54b"
+  },
+  "characters/ser-gregor-clegane": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/ser-gregor-clegane.jpg",
+    "provenance": "individual-generated",
+    "sha256": "8ac069c8095833d463beefe0f70963d36775ceaff9afc46dc79572157e21a997"
+  },
+  "characters/ser-jaime-lannister": {
+    "source": "Preserved original generated portrait",
+    "path": "scripts/card-art-source/unique/characters/ser-jaime-lannister.jpg",
+    "provenance": "individual-generated",
+    "sha256": "31739296d05a341c55c442b9501f8e8723539991452c2ed5904e140a84e09d19"
+  },
+  "characters/the-hound": {
+    "source": "Individually AI-generated original character oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/characters/the-hound.jpg",
+    "sha256": "3f958d363676e0ffd45d53152e773978e6e70602d569d1fe35b2d570bf19f541",
+    "provenance": "individual-generated"
+  },
+  "characters/tyrion-lannister": {
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/tyrion-lannister.jpg",
+    "sha256": "498ba9e9004620ae585066f36bf9b867b2226cd472b904e9e517bd84e0beacd4",
+    "provenance": "individual-generated"
+  },
+  "characters/ser-kevan-lannister": {
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/ser-kevan-lannister.jpg",
+    "sha256": "c1e137721e794b444ae6182e25f6d7930d04ce37da8012f47c849f12ab3434da",
+    "provenance": "individual-generated"
+  },
+  "characters/cersei-lannister": {
+    "source": "Individually AI-generated original character oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/characters/cersei-lannister.jpg",
+    "sha256": "3fe7d1c907f5509b6bc11ab0f51c9e004e16612f9cd8a0730613d6ab7c828d4a",
+    "provenance": "individual-generated"
+  },
+  "characters/stannis-baratheon": {
+    "source": "Individually AI-generated original character oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/characters/stannis-baratheon.jpg",
+    "sha256": "5db7df9bb39b291bcbd9a716a827252deee78a06535d48e056e7d4b69cbb5f09",
+    "provenance": "individual-generated"
+  },
+  "characters/renly-baratheon": {
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/renly-baratheon.jpg",
+    "sha256": "8332040ba38e9f347c3ae4c47324d6ec47840a6ca14b748f8198facb2b64c7fa",
+    "provenance": "individual-generated"
+  },
+  "characters/ser-davos-seaworth": {
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/ser-davos-seaworth.jpg",
+    "sha256": "68d8d53779c07b9e729e936510b20509aa8e7fadba2eee2ecf6852f539a7ea08",
+    "provenance": "individual-generated"
+  },
+  "characters/brienne-of-tarth": {
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/brienne-of-tarth.jpg",
+    "sha256": "f60663f0a783baaf0738c5504ea9b4fcd8166deb94869bdbab46c1c578a20489",
+    "provenance": "individual-generated"
+  },
+  "characters/melisandre": {
+    "source": "Individually AI-generated original character oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/characters/melisandre.jpg",
+    "sha256": "ac4439d99d1414fc9d5917f2284cc515ff353cd91a0c11d9d7dce334b2746769",
+    "provenance": "individual-generated"
+  },
+  "characters/salladhor-saan": {
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/salladhor-saan.jpg",
+    "sha256": "d8bfc8e45c9bb441bd171f268e935cf9dabd4504ea4a429e9a490fcae309f021",
+    "provenance": "individual-generated"
+  },
+  "characters/patchface": {
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/patchface.jpg",
+    "sha256": "3d3f059acca339ebbc9d27dc89b490dfefdb87cd2060cf5ebf05fc7ab9550f35",
+    "provenance": "individual-generated"
+  },
+  "characters/balon-greyjoy": {
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/balon-greyjoy.jpg",
+    "sha256": "d209f5444172e00a4483405710cf11ccdeac8b17547928d2bfab56dbdff6d558",
+    "provenance": "individual-generated"
+  },
+  "characters/euron-crows-eye": {
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/euron-crows-eye.jpg",
+    "sha256": "fec88c88ee2a011092c727406aa495c3e10a24896371be1e2301fc637d68b38f",
+    "provenance": "individual-generated"
+  },
+  "characters/victarion-greyjoy": {
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/victarion-greyjoy.jpg",
+    "sha256": "9d0ac8c797826f393b83b0d41ec53c50985e06bca2dce12d91b1b73cdacb07c4",
+    "provenance": "individual-generated"
+  },
+  "characters/theon-greyjoy": {
+    "source": "Individually AI-generated original oil painting (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/theon-greyjoy.jpg",
+    "sha256": "5d8fda1d4dae77c6b66c6eaa74ae0b4a6a4c306d4b7c9a44c02b3bae15be40e0",
+    "provenance": "individual-generated"
+  },
+  "characters/asha-greyjoy": {
+    "source": "Individually AI-generated original character oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/characters/asha-greyjoy.jpg",
+    "sha256": "be356bde657609a646ad00d1a024de5dfd0c62a1216e2c9b3d65fcd58935a6b6",
+    "provenance": "individual-generated"
+  },
+  "characters/dagmar-cleftjaw": {
+    "source": "Individually AI-generated original oil painting (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/dagmar-cleftjaw.jpg",
+    "sha256": "ca32979de9c596c04244d87fd2e20b6e40ea00436d30d1624bd950748c5986fe",
+    "provenance": "individual-generated"
+  },
+  "characters/aeron-damphair": {
+    "source": "Individually AI-generated original oil painting (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/aeron-damphair.jpg",
+    "sha256": "16ba645eba059c78b6958d03bf6e25c383e3ec87fa426c94a4302bef43c63484",
+    "provenance": "individual-generated"
+  },
+  "characters/mace-tyrell": {
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/mace-tyrell.jpg",
+    "sha256": "c7e57b049cd147cc935c5e7ac5dd0476ce4a98bee1b8204c840a78785b37327c",
+    "provenance": "individual-generated"
+  },
+  "characters/ser-loras-tyrell": {
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/ser-loras-tyrell.jpg",
+    "sha256": "a7a6b6f58718651ba7954e0776a6c87cf2ddf84ab3aa8136c2a24eba06fb0878",
+    "provenance": "individual-generated"
+  },
+  "characters/ser-garlan-tyrell": {
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/ser-garlan-tyrell.jpg",
+    "sha256": "bf34cb7ef59d3d154032acb8f0c70c2272dee762eb12ee37daf63947a763305a",
+    "provenance": "individual-generated"
+  },
+  "characters/randyll-tarly": {
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/randyll-tarly.jpg",
+    "sha256": "6f795bc2dd5825ff71203ef06062719309aa2b3244cf0b8820e8062e1a8ad546",
+    "provenance": "individual-generated"
+  },
+  "characters/alester-florent": {
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/alester-florent.jpg",
+    "sha256": "f17ddfe1930c29c82d362bf8d521f02c1afeaee5758884a64fb30fd3bfa2c1df",
+    "provenance": "individual-generated"
+  },
+  "characters/margaery-tyrell": {
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/margaery-tyrell.jpg",
+    "sha256": "adfdc0e91536a7ef6321ffda7bc2a2547f261b3a1dd7a6608977c1fe6af2c348",
+    "provenance": "individual-generated"
+  },
+  "characters/queen-of-thorns": {
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/queen-of-thorns.jpg",
+    "sha256": "7cb02df44e18519aa4168246a6f1e7170ac52379fcce9682e9f7ddd78d84ad82",
+    "provenance": "individual-generated"
+  },
+  "characters/the-red-viper": {
+    "source": "Individually AI-generated original character oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/characters/the-red-viper.jpg",
+    "sha256": "d463a9ebad1754fe07100206a0312de24d96407b84c777fc2e9faa51d393f50f",
+    "provenance": "individual-generated"
+  },
+  "characters/areo-hotah": {
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/areo-hotah.jpg",
+    "sha256": "e188e9fa08d406b068936e8e0bba33b04b83c9ae66ab0a67ad55b00359356b23",
+    "provenance": "individual-generated"
+  },
+  "characters/obara-sand": {
+    "source": "Individually AI-generated original character oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/obara-sand.jpg",
+    "sha256": "8fc4086a6da06f90081650d11d332a5bea8802c0192d8c408b2cf99060c832d6",
+    "provenance": "individual-generated"
+  },
+  "characters/darkstar": {
+    "source": "Individually AI-generated original oil painting (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/darkstar.jpg",
+    "sha256": "78a0eda87024ea8ebcbbc9454fe663ac1e4cd896875eb402e1697f7783b24138",
+    "provenance": "individual-generated"
+  },
+  "characters/nymeria-sand": {
+    "source": "Individually AI-generated original oil painting (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/nymeria-sand.jpg",
+    "sha256": "be1cebc104155da333d2088d3b132e1cbfa886ac74c370164fe3dc4914fd2bbc",
+    "provenance": "individual-generated"
+  },
+  "characters/arianne-martell": {
+    "source": "Individually AI-generated original oil painting (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/arianne-martell.jpg",
+    "sha256": "ba51da60649dd91a7d7ce02a2eff387b73be0ffb083b043d0dcab21ca2e36b89",
+    "provenance": "individual-generated"
+  },
+  "characters/doran-martell": {
+    "source": "Individually AI-generated original oil painting (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/doran-martell.jpg",
+    "sha256": "7c59e114513a3fa1189e8e1aed640ae5f9584c0048b70a999a168895e030bd85",
+    "provenance": "individual-generated"
+  },
+  "events/supply": {
+    "source": "Individually AI-generated original event-scene oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/events/supply.jpg",
+    "sha256": "56d52b872715cf9f47d36123fb525b99076181ec4e40ca21902fd9234ec78647"
+  },
+  "events/mustering": {
+    "source": "Individually AI-generated original oil painting (2026-11-30)",
+    "path": "scripts/card-art-source/unique/events/mustering.jpg",
+    "sha256": "37cb437eec644dbc034fc8ced79aa79003bd12ee29db4a79984cc038e5386be2"
+  },
+  "events/a-throne-of-blades": {
+    "source": "Individually AI-generated original oil painting (2026-11-30)",
+    "path": "scripts/card-art-source/unique/events/a-throne-of-blades.jpg",
+    "sha256": "78ebc872ee8933c44cda4fb84e1dcc193e4f1c3760d7a075b7e6bc52fe9b9ef8"
+  },
+  "events/winter-is-coming": {
+    "source": "Shared master fallback (westeros-planning.jpg)",
+    "path": "scripts/card-art-source/westeros-planning.jpg"
+  },
+  "events/last-days-of-summer": {
+    "source": "Shared master fallback (westeros-planning.jpg)",
+    "path": "scripts/card-art-source/westeros-planning.jpg"
+  },
+  "events/clash-of-kings": {
+    "source": "Shared master fallback (westeros-politics.jpg)",
+    "path": "scripts/card-art-source/westeros-politics.jpg"
+  },
+  "events/game-of-thrones": {
+    "source": "Shared master fallback (westeros-politics.jpg)",
+    "path": "scripts/card-art-source/westeros-politics.jpg"
+  },
+  "events/dark-wings-dark-words": {
+    "source": "Individually AI-generated original event-scene oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/events/dark-wings-dark-words.jpg",
+    "sha256": "23b46a304843aa90d31cf2512899646a4aae0bbb8f19864f2be7af213bafe59c"
+  },
+  "events/wildlings-attack": {
+    "source": "Individually AI-generated original oil painting (2026-11-30)",
+    "path": "scripts/card-art-source/unique/events/wildlings-attack.jpg",
+    "sha256": "c6ef1e9f3f83147097727cd74f1912e532971173ca49ef2a30631b80833db50d"
+  },
+  "events/put-to-the-sword": {
+    "source": "Shared master fallback (westeros-war.jpg)",
+    "path": "scripts/card-art-source/westeros-war.jpg"
+  },
+  "events/sea-of-storms": {
+    "source": "Individually AI-generated original event-scene oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/events/sea-of-storms.jpg",
+    "sha256": "166a8088c35eb44dd2dcbb680f7c636477a53f42c92671bce78e842af28bd282"
+  },
+  "events/rains-of-autumn": {
+    "source": "Shared master fallback (westeros-war.jpg)",
+    "path": "scripts/card-art-source/westeros-war.jpg"
+  },
+  "events/feast-for-crows": {
+    "source": "Shared master fallback (westeros-war.jpg)",
+    "path": "scripts/card-art-source/westeros-war.jpg"
+  },
+  "events/web-of-lies": {
+    "source": "Shared master fallback (westeros-war.jpg)",
+    "path": "scripts/card-art-source/westeros-war.jpg"
+  },
+  "events/storm-of-swords": {
+    "source": "Shared master fallback (westeros-war.jpg)",
+    "path": "scripts/card-art-source/westeros-war.jpg"
+  },
+  "wildlings/silence-at-the-wall": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/preemptive-raid": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/rattleshirts-raiders": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/massing-on-the-milkwater": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/a-king-beyond-the-wall": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/mammoth-riders": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/crow-killers": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/the-horde-descends": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  },
+  "wildlings/skinchanger-scout": {
+    "source": "Shared master fallback (wildlings.jpg)",
+    "path": "scripts/card-art-source/wildlings.jpg"
+  }
+}
