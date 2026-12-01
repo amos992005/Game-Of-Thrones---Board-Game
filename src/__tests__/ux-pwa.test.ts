@@ -17,7 +17,7 @@ test("map-first top bar renders the main map tools without a permanently open te
   assert.match(markup, /Interactive map of Westeros/);
   assert.doesNotMatch(markup, /territoryDrawerShade/, "territory details must start closed");
   assert.match(readFileSync(join(process.cwd(), "src/components/Atlas.tsx"), "utf8"), /inspectorOpen &&/);
-  assert.match(readFileSync(join(process.cwd(), "src/components/Board.tsx"), "utf8"), /regionDimmed/);
+  assert.doesNotMatch(readFileSync(join(process.cwd(), "src/components/Board.tsx"), "utf8"), /regionDimmed/);
   assert.match(readFileSync(join(process.cwd(), "src/components/TurnControls.tsx"), "utf8"), /fastForwardBotActions/);
 });
 
@@ -50,7 +50,10 @@ test("PWA manifest, subpath-safe html, icons and Pages deployment workflow are c
   const vite = readFileSync(join(process.cwd(), "vite.config.ts"), "utf8");
   assert.match(vite, /base:\s*["']\.\/["']/);
   const workflow = readFileSync(join(process.cwd(), ".github/workflows/deploy.yml"), "utf8");
-  assert.match(workflow, /branches: \[main\]/);
+  assert.match(workflow, /branches: \[main, 'arena\/\*\*'\]/);
+  assert.match(workflow, /contents: write/);
+  assert.match(workflow, /secrets\.GITHUB_TOKEN/);
+  assert.match(workflow, /git push origin HEAD:main/);
   assert.match(workflow, /workflow_dispatch/);
   assert.match(workflow, /cp dist\/index\.html dist\/404\.html/);
   assert.match(workflow, /touch dist\/\.nojekyll/);

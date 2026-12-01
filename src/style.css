@@ -391,6 +391,8 @@ h2 svg {
   position: relative;
   overflow: hidden;
   background: #849d98;
+  user-select: none;
+  touch-action: none;
 }
 .mapField > svg {
   display: block;
@@ -1057,14 +1059,6 @@ dialog::backdrop {
   color: var(--gold);
   font-size: 11px;
 }
-.mapField:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 1;
-  box-shadow: inset 0 0 42px #424a3840;
-}
 .mapPlate,
 .zoom,
 .compassRose {
@@ -1580,7 +1574,6 @@ dialog::backdrop {
   height: 100%;
   object-fit: cover;
   object-position: center top;
-  filter: contrast(1.08) saturate(0.88) sepia(0.1);
 }
 .eventArt {
   position: absolute;
@@ -1590,7 +1583,6 @@ dialog::backdrop {
   height: 100%;
   object-fit: cover;
   object-position: center top;
-  filter: contrast(1.08) saturate(0.88) sepia(0.1);
 }
 .combatSeal {
   position: absolute;
@@ -1745,7 +1737,6 @@ dialog::backdrop {
 }
 .cardGallery > button:hover .examine,
 .cardGallery > button:focus-visible .examine {
-  opacity: 1;
 }
 .deckTabs {
   display: flex;
@@ -1828,7 +1819,6 @@ dialog::backdrop {
   fill: #123b4d;
   stroke: #cfe7e8;
   stroke-width: 2.6;
-  opacity: 0.95;
 }
 .waterPlace {
   font-family: Georgia, serif;
@@ -1839,42 +1829,13 @@ dialog::backdrop {
   stroke: #cfe7e8;
   stroke-width: 2;
   paint-order: stroke;
-  opacity: 0.75;
 }
-.eligibleRing {
-  fill: #ffd77a1f;
-  stroke: #ffd274;
-  stroke-width: 2.6;
-  stroke-dasharray: 9 6;
-  animation: legalPulse 1.9s ease-in-out infinite;
-  pointer-events: none;
-}
-@keyframes legalPulse {
-  0%,
-  100% {
-    opacity: 0.42;
-  }
-  50% {
-    opacity: 1;
-  }
-}
+.eligibleRing { fill:none; stroke:#ffd274; stroke-width:2.6; pointer-events:none; }
+
 .mini {
   overflow: visible;
 }
-.region path.legal {
-  animation: legalShape 2.1s ease-in-out infinite;
-}
-@keyframes legalShape {
-  0%,
-  100% {
-    fill-opacity: 0.04;
-    stroke-opacity: 0.35;
-  }
-  50% {
-    fill-opacity: 0.13;
-    stroke-opacity: 1;
-  }
-}
+.region path.legal { stroke-opacity: 1; }
 
 dialog:has(.cardGallery) {
   width: min(940px, 95vw);
@@ -2049,8 +2010,7 @@ dialog:has(.cardGallery) {
 .turnControls.revealModal .eventRevealCard strong { font-size: 13px; }
 .turnControls.revealModal .turnActions { order: 2; }
 /* Milestone 3B battle arena and final standings */
-.combatBackdrop{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:rgba(7,10,9,.78);backdrop-filter:blur(5px)}
-.combatArena,.victoryModal{width:min(1040px,96vw);max-height:92vh;overflow:auto;color:#eee6d2;background:linear-gradient(150deg,#202522,#111613 72%);border:1px solid #ad945d;border-radius:16px;box-shadow:0 24px 90px #000b;padding:24px}
+.combatBackdrop{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:rgba(7,10,9,.78);max-height:92vh;overflow:auto;color:#eee6d2;background:linear-gradient(150deg,#202522,#111613 72%);border:1px solid #ad945d;border-radius:16px;box-shadow:0 24px 90px #000b;padding:24px}
 .combatHeader{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #685c42;padding-bottom:13px;margin-bottom:16px}
 .combatHeader small,.victoryModal>small{letter-spacing:.2em;color:#d5bb7e;font-size:10px}
 .combatHeader h2,.victoryModal h2{margin:4px 0;font-family:Cinzel,serif;font-size:27px;color:#f0d58d}
@@ -2059,7 +2019,7 @@ dialog:has(.cardGallery) {
 .combatSide{background:#ffffff08;border:1px solid #ffffff1a;border-radius:12px;padding:14px;text-align:center;position:relative}
 .attackerSide{border-top:3px solid #c85043}.defenderSide{border-top:3px solid #64869a}
 .combatHouse{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.combatHouse strong{font-family:Cinzel,serif;font-size:16px}.combatHouse span:last-child{width:100%;font-size:9px;letter-spacing:.17em;color:#c5b996}
-.combatTroops{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;min-height:33px;margin:14px 0 8px}.combatUnit{font-size:10px;border:1px solid #796d50;border-radius:12px;padding:4px 7px;background:#0c100e}.combatUnit.routed{opacity:.5;text-decoration:line-through}.combatSide p{font-size:11px;color:#c4bca9;margin:5px}.combatTotal{font:700 30px Cinzel,serif;color:#f2d58a;display:block}.combatSide small{font-size:11px;color:#cfc5b0}.combatVersus{align-self:center;text-align:center;color:#cbb878;font:700 14px Cinzel,serif}
+.combatTroops{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;min-height:33px;margin:14px 0 8px}.combatUnit{font-size:10px;border:1px solid #796d50;border-radius:12px;padding:4px 7px;background:#0c100e}.combatUnit.routed{text-decoration:line-through}.combatSide p{font-size:11px;color:#c4bca9;margin:5px}.combatTotal{font:700 30px Cinzel,serif;color:#f2d58a;display:block}.combatSide small{font-size:11px;color:#cfc5b0}.combatVersus{align-self:center;text-align:center;color:#cbb878;font:700 14px Cinzel,serif}
 .garrisonIcon{font-size:34px!important;color:#d5bb7e}
 .combatSupport{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0;padding:10px 13px;border:1px solid #766748;border-radius:9px;background:#c3a7640d;font-size:11px}.combatSupport strong{color:#e2c77f}.combatSupport span{flex:1;color:#d2c9b4}.combatSupport small{color:#c9b57f}
 .combatPrompt{border-top:1px solid #514a39;margin-top:12px;padding-top:13px}.combatPrompt h3{font:600 17px Cinzel,serif;color:#edd58d;margin:0 0 7px}.combatPrompt>p,.combatWaiting{font-size:12px;color:#c9c1af;line-height:1.5}.combatActions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.combatActions button,.combatPrompt>button,.combatPrompt select,.combatArena button,.victoryModal button{font:inherit;color:#eee5d0;border:1px solid #81734e;background:#252a25;border-radius:7px;padding:9px 13px;cursor:pointer}.combatArena button:hover,.victoryModal button:hover{background:#3b3c30;border-color:#d4bb7a}.combatArena button:disabled{opacity:.45;cursor:not-allowed}.combatArena button.gold,.victoryModal button.gold{color:#221c0e;background:#ddc477;border-color:#edda9d;font-weight:700}
@@ -2121,30 +2081,30 @@ dialog:has(.cardGallery) {
   stroke: #ffe288;
   stroke-width: 5;
   stroke-dasharray: 14 8;
-  filter: drop-shadow(0 0 7px #fff1a9);
+
   animation: march-dashes .32s linear infinite;
 }
-.movingUnit { fill: #fff1bd; filter: drop-shadow(0 0 5px #d9ad44); }
+.movingUnit { fill: #fff1bd; }
 .destinationPulse, .powerPulse {
   fill: none;
   stroke: #ffdc79;
   stroke-width: 4;
-  filter: drop-shadow(0 0 7px #f8c94b);
+
   transform-box: fill-box;
   transform-origin: center;
   animation: destination-pulse .82s ease-out 2;
 }
-.clashGlyph { font: 40px serif; fill: #ffe8a4; stroke: #53251a; stroke-width: 1.5px; filter: drop-shadow(0 0 8px #ff4a2c); animation: clash-pop .48s ease-out both; }
-.raidSlash { fill: none; stroke: #ff6845; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 8px #ff351d); animation: slash-in .38s ease-out forwards; }
-.raidBurst { font: 34px sans-serif; filter: drop-shadow(0 0 8px #ff4b24); animation: clash-pop .45s ease-out both; }
+.clashGlyph { font: 40px serif; fill: #ffe8a4; stroke: #53251a; stroke-width: 1.5px;  animation: clash-pop .48s ease-out both; }
+.raidSlash { fill: none; stroke: #ff6845; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;  animation: slash-in .38s ease-out forwards; }
+.raidBurst { font: 34px sans-serif;  animation: clash-pop .45s ease-out both; }
 .powerPulse { stroke: #ffd75e; }
-.floatingPower, .musterGlyph { fill: #ffe99a; font: 700 18px var(--title); paint-order: stroke; stroke: #443316; stroke-width: 3px; filter: drop-shadow(0 0 7px #ffcd47); animation: float-up .9s ease-out both; }
+.floatingPower, .musterGlyph { fill: #ffe99a; font: 700 18px var(--title); paint-order: stroke; stroke: #443316; stroke-width: 3px;  animation: float-up .9s ease-out both; }
 .musterPulse { stroke: #bfe9c0; }
 .musterGlyph { fill: #e5f5d4; }
 .actionFxLabel { fill: #f8e9bd; font: 700 10px Inter,sans-serif; letter-spacing: .15em; paint-order: stroke; stroke: #171710; stroke-width: 3px; }
 .mapActionFast .marchGlow { animation-duration: .16s; }
 .mapActionFast .destinationPulse { animation-duration: .42s; }
-@keyframes action-banner-in { from { opacity: 0; filter: blur(5px); translate: 0 -8px; } to { opacity: 1; filter: blur(0); translate: 0 0; } }
+@keyframes action-banner-in { from { opacity: 0; translate: 0 -8px; } to { opacity: 1; translate: 0 0; } }
 @keyframes march-dashes { to { stroke-dashoffset: -22; } }
 @keyframes destination-pulse { 0% { opacity: .9; scale: .42; } 100% { opacity: 0; scale: 1.8; } }
 @keyframes clash-pop { 0% { opacity: 0; scale: .3; } 65% { opacity: 1; scale: 1.25; } 100% { opacity: 1; scale: 1; } }
@@ -2159,7 +2119,7 @@ dialog:has(.cardGallery) {
   .housePowerReadout > span { padding: 2px; }
 }
 .shatterOrderToken { transform-box: fill-box; transform-origin: center; animation: token-shatter .48s ease-out both; }
-.shatterOrderToken circle { fill: #51221b; stroke: #ff8760; stroke-width: 3; filter: drop-shadow(0 0 6px #ff351d); }
+.shatterOrderToken circle { fill: #51221b; stroke: #ff8760; stroke-width: 3; }
 .shatterOrderToken path { fill: none; stroke: #ffd3a8; stroke-width: 2.5; }
 @keyframes token-shatter { 0% { opacity: 1; scale: 1; rotate: 0deg; } 40% { opacity: 1; scale: 1.3; rotate: -12deg; } 100% { opacity: 0; scale: .2; rotate: 32deg; } }
 
@@ -2190,13 +2150,13 @@ main { width:100%; max-width:none; height:calc(100dvh - 48px); margin:0; padding
 .mapPanel>.actionBanner { position:absolute; z-index:6; top:8px; inset-inline-start:8px; width:min(460px, calc(100% - 115px)); min-height:36px; padding:6px 9px; border:1px solid #5f573e; border-radius:6px; background:#20221edb; box-shadow:none; }
 .mapField { flex:1 1 auto; width:100%; height:auto; min-height:0; }
 .mapFooter { display:none; }
-.mapPlate { opacity:.52; font-size:7px; }
-.compassRose { opacity:.55; transform:scale(.78); transform-origin:top right; }
-.zoom { opacity:.86; }
-.regionDimmed { opacity:.24; transition:opacity .16s ease; }
-.maplabel.land { fill:#2e352c; stroke:#f0e7d5; stroke-width:2.7; font-size:10.5px; }
-.maplabel.sea { opacity:.72; }
-.resourceMarks { opacity:.36; }
+.mapPlate { display:none; }
+.compassRose { transform:scale(.78); transform-origin:top right; }
+
+
+.maplabel.land { fill:#fff8e7; stroke:#0f172a; stroke-width:3.5px; paint-order:stroke fill; font-size:10.5px; }
+.maplabel.sea { fill:#bae6fd; }
+
 .turnControls { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; padding:7px 10px; margin:0; border:1px solid #47483a; border-radius:7px; background:#1b1e19; box-shadow:none; }
 .turnControls>div:first-child { min-width:0; }
 .turnControls>div:first-child>label { color:#d3bb80; font-size:9px; letter-spacing:.1em; }
@@ -2263,22 +2223,22 @@ main { display:flex; flex-direction:column; }
 .phaseStepper span { display:flex; align-items:center; gap:4px; padding:4px 6px; color:#a8a596; white-space:nowrap; border-bottom:2px solid transparent; font-size:9px; }
 .phaseStepper span b { display:grid; place-items:center; width:16px; height:16px; border-radius:50%; background:#30332c; font-size:9px; }
 .phaseStepper span.active { color:#f3d38b; border-bottom-color:#d4ad61; text-shadow:0 0 10px #dfb55b80; }
-.phaseStepper span.active b { color:#1b1810; background:#dbb45f; box-shadow:0 0 12px #d8b25699; }
+.phaseStepper span.active b { color:#1b1810; background:#dbb45f;  }
 .sideHudDesktop { position:fixed; z-index:28; inset:48px 0 0; pointer-events:none; }
-.sideHud { position:absolute; top:12px; bottom:14px; display:flex; flex-direction:column; gap:11px; overflow:hidden; padding:11px; border:1px solid #bca36c55; border-radius:10px; color:#eee5d0; background:linear-gradient(145deg,#171a17eF,#101311e8); box-shadow:0 12px 36px #0008,inset 0 1px #ffffff0c; backdrop-filter:blur(12px); pointer-events:auto; }
+.sideHud { position:absolute; top:12px; bottom:14px; display:flex; flex-direction:column; gap:11px; overflow:hidden; padding:11px; border:1px solid #bca36c55; border-radius:10px; color:#eee5d0; background:rgba(14,19,27,.96); box-shadow:none; pointer-events:auto; }
 .sideHud-roster { left:12px; width:214px; }
 .sideHud-realm { right:12px; width:272px; }
 .sideHudTitle { min-height:29px; display:flex; align-items:center; justify-content:space-between; padding-bottom:7px; border-bottom:1px solid #b49b5a44; color:#ecd89f; font-family:var(--title); font-size:13px; }
 .sideHudClose { display:none; padding:4px; border:0; color:#d6cfbc; background:transparent; }
 .sideRoster { display:grid; gap:7px; overflow:auto; }
-.sideHouse { position:relative; display:grid; grid-template-columns:31px 1fr; gap:3px 7px; min-height:52px; padding:7px; text-align:start; border:1px solid color-mix(in srgb,var(--house) 38%,#34362e); border-inline-start:3px solid var(--house); border-radius:7px; color:#ddd6c6; background:#252720b8; transition:transform .16s,border-color .16s,box-shadow .16s; }
-.sideHouse:hover { transform:translateX(2px); border-color:var(--house); }
-.sideHouse.isActive { border-color:#f1cd78; box-shadow:0 0 0 1px #f1cd7866,0 0 16px #d7a94c62,inset 0 0 18px #d7a94c14; animation:turn-glow 2.4s ease-in-out infinite alternate; }
-@keyframes turn-glow { to { box-shadow:0 0 0 2px #f1cd78a8,0 0 22px #d7a94c88,inset 0 0 18px #d7a94c20; } }
+.sideHouse { position:relative; display:grid; grid-template-columns:31px 1fr; gap:3px 7px; min-height:52px; padding:7px; text-align:start; border:1px solid color-mix(in srgb,var(--house) 38%,#34362e); border-inline-start:3px solid var(--house); border-radius:7px; color:#ddd6c6; background:#252720; transition:transform .16s,border-color .16s; }
+.sideHouse:hover { border-color:var(--house); }
+.sideHouse.isActive { border-color:#f1cd78; outline:2px solid #f1cd78; outline-offset:1px; }
+
 .sideHouseSigil { grid-row:span 2; display:grid; place-items:center; }
 .sideHouseName { display:flex; align-items:center; justify-content:space-between; gap:3px; min-width:0; font-size:12px; font-weight:700; }
-.turnBadge { color:#f6d993; font-size:8px; white-space:nowrap; animation:badge-pulse 1.2s ease-in-out infinite alternate; }
-@keyframes badge-pulse { to { text-shadow:0 0 10px #ffdc7d; opacity:.65; } }
+.turnBadge { color:#f6d993; font-size:8px; white-space:nowrap;  }
+
 .sideHouseStats { display:flex; gap:8px; color:#d4c59e; }
 .sideHouseStats i { display:inline-flex; align-items:center; gap:2px; font-size:10px; font-style:normal; }
 .sideHouseStats i svg { color:#c8aa62; }
@@ -2294,25 +2254,23 @@ main { display:flex; flex-direction:column; }
 .threatTrack label strong { color:#e9a28d; }
 .threatTrack>div { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
 .threatTrack i { height:7px; border:1px solid #654641; border-radius:4px; background:#392927; }
-.threatTrack i.lit { border-color:#c8795d; background:linear-gradient(90deg,#b35243,#e6a26e); box-shadow:0 0 8px #d76c4c55; }
+.threatTrack i.lit { border-color:#c8795d; background:linear-gradient(90deg,#b35243,#e6a26e);  }
 .liveFeed { display:flex; flex-direction:column; gap:5px; min-height:0; overflow:auto; padding-top:8px; border-top:1px solid #c2a35a44; }
 .liveFeed h3 { display:flex; align-items:center; gap:6px; margin:0 0 2px; color:#e1ce9a; font-size:11px; }
 .liveFeed article,.liveFeed p { margin:0; padding:6px 7px; border-inline-start:2px solid #bd9c58; border-radius:0 4px 4px 0; color:#d0ccbe; background:#ffffff08; font-size:10px; line-height:1.35; }
 .liveFeed article:first-of-type { border-color:#e0bd67; color:#f2e2b8; background:#b89d5414; }
 .sideHudToggles,.sideHudMobileShade { display:none; }
-.turnControls { position:fixed!important; z-index:32; left:50%; bottom:12px; transform:translateX(-50%); width:min(900px,calc(100vw - 560px)); min-width:520px; max-height:30vh; overflow:auto; border:1px solid #bd9b58aa!important; background:linear-gradient(100deg,#171914f2,#22231df2)!important; box-shadow:0 10px 34px #0009,0 0 18px #cba95b24!important; backdrop-filter:blur(12px); }
+.turnControls { position:fixed!important; z-index:32; left:50%; bottom:12px; transform:translateX(-50%); width:min(900px,calc(100vw - 560px)); min-width:520px; max-height:30vh; overflow:auto; border:1px solid #bd9b58aa!important; background:linear-gradient(100deg,#171914f2,#22231df2)!important; box-shadow:none!important; }
 .turnControls.revealModal { position:fixed!important; top:50%; left:50%; bottom:auto; transform:translate(-50%,-50%); width:min(900px,88vw); min-width:min(520px,88vw); max-height:82vh; z-index:90; }
 .leavePowerToggle { display:flex; align-items:center; gap:7px; padding:7px 10px; border:1px solid #d8b461; border-radius:6px; color:#f2d88f!important; background:#81622b39; font-size:11px; }
 .leavePowerToggle input { accent-color:#dcbd72; }
 .inlineActionError { color:#ffb1a2!important; font-size:11px!important; }
-.maplabel.land { font-family:"Frank Ruhl Libre",Rubik,serif; font-size:21px!important; font-weight:900; fill:#f7edcf; stroke:#182019; stroke-width:2.6px; paint-order:stroke fill; stroke-linejoin:round; filter:drop-shadow(0 1px 2px #000); }
-.maplabel.sea { font-family:Rubik,Arial,sans-serif; stroke:#13262c; stroke-width:2px; paint-order:stroke fill; }
-.ownershipGlow { filter:drop-shadow(0 0 4px currentColor); }
-.resourceMarks { opacity:.92; filter:drop-shadow(0 1px 2px #0009); }
-.unitPuck { filter:drop-shadow(0 2px 2px #0009); }
-.actionVector { filter:drop-shadow(0 1px 3px #0c1110); stroke-dasharray:12 7; animation:vector-flow .75s linear infinite; }
+.maplabel.land { font-family:"Frank Ruhl Libre",Rubik,serif; font-size:21px!important; font-weight:900; fill:#fff8e7; stroke:#0f172a; stroke-width:3.5px; paint-order:stroke fill; stroke-linejoin:round; }
+.maplabel.sea { font-family:Rubik,Arial,sans-serif; fill:#bae6fd; stroke:#0f172a; stroke-width:3.5px; paint-order:stroke fill; }
+
+.actionVector { stroke-dasharray:12 7; animation:vector-flow .75s linear infinite; }
 @keyframes vector-flow { to { stroke-dashoffset:-19; } }
-.bidShade { position:fixed; z-index:120; inset:0; display:grid; place-items:center; padding:18px; background:#050806c9; backdrop-filter:blur(8px); }
+.bidShade { position:fixed; z-index:120; inset:0; display:grid; place-items:center; padding:18px; background:#050806c9; }
 .biddingModal { width:min(620px,96vw); max-height:90vh; overflow:auto; padding:21px; border:1px solid #c8a85c99; border-radius:12px; color:#eee6d5; background:radial-gradient(ellipse at 50% 0,#343024,#171a17 68%); box-shadow:0 24px 80px #000c,0 0 32px #d7b55722; }
 .biddingModal>header,.biddingModal>footer { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .biddingModal>header { padding-bottom:12px; border-bottom:1px solid #d0ae5b44; }
@@ -2350,7 +2308,7 @@ main { display:flex; flex-direction:column; }
 @media(max-width:1100px) {
   .sideHudDesktop { display:none; }
   .sideHudToggles { position:fixed; z-index:35; top:57px; inset-inline-start:8px; display:flex; gap:5px; }
-  .sideHudToggles button { display:flex; align-items:center; gap:4px; padding:6px 8px; border:1px solid #bda35b66; border-radius:5px; color:#e2d2a4; background:#171a17db; font-size:10px; backdrop-filter:blur(8px); }
+  .sideHudToggles button { display:flex; align-items:center; gap:4px; padding:6px 8px; border:1px solid #bda35b66; border-radius:5px; color:#e2d2a4; background:#171a17db; font-size:10px; }
   .sideHudMobileShade { position:fixed; z-index:100; inset:48px 0 0; display:block; background:#0009; }
   .sideHudMobileShade>div { position:absolute; inset-block:10px; inset-inline-start:8px; width:min(300px,86vw); }
   .sideHudMobileShade .sideHud { position:relative; inset:auto; width:100%; height:100%; }
@@ -2377,3 +2335,28 @@ main { display:flex; flex-direction:column; }
   .biddingModal { padding:15px; }
   .bidQuick { gap:5px; }
 }
+
+/* Fixed viewport: camera transforms only the SVG map; all controls stay viewport-pinned. */
+html, body, #root { width:100vw; height:100vh; min-height:0; overflow:hidden; overscroll-behavior:none; }
+.slimTopBar { position:fixed; inset:0 0 auto; width:100vw; }
+.gameViewport { position:fixed!important; inset:0!important; width:100vw!important; height:100vh!important; padding:0!important; margin:0!important; overflow:hidden!important; }
+.gameViewport .mapPanel { position:absolute; inset:0; width:100%; height:100%!important; min-height:0; overflow:hidden; }
+.gameViewport .mapField { position:absolute; inset:0; width:100%; height:100%; user-select:none; touch-action:none; overscroll-behavior:none; }
+.gameViewport .sideHudDesktop { position:fixed; inset:58px 0 0; }
+.gameViewport .sideHud { top:10px; bottom:78px; }
+.gameViewport .turnControls { bottom:10px; }
+.gameViewport .mapPanel>.actionBanner { top:56px; }
+.gameViewport .mapPanel>.panelHead { top:58px; }
+
+/* Decorative cartographic furniture never competes with territory hit targets. */
+.maplabel, .waterPlace, .resourceMarks, .eligibleRing, .unitPuck { pointer-events:none; }
+.mapScene > rect, .mapScene > image, .mapScene > path, .mapScene > text, .mapScene > g:not(.region), .region > g, .region use { pointer-events:none; }
+.region > circle { pointer-events:all; }
+
+.zoom { display:flex; flex-direction:column; min-width:48px; border:1px solid #837e67; border-radius:6px; overflow:hidden; background:#171b18; }
+.zoom button { display:flex; align-items:center; justify-content:center; width:48px; min-height:42px; padding:5px; border:0; border-bottom:1px solid #5c6053; color:#f5e8c7; background:#171b18; font-size:12px; font-weight:700; }
+.zoom button:hover { background:#30352d; }
+.zoom .zoomValue { display:grid; place-items:center; min-height:32px; color:#f5e8c7; font:700 11px Inter,sans-serif; border-bottom:1px solid #5c6053; }
+.mapField, .mapField > svg { user-select:none; touch-action:none; overscroll-behavior:none; }
+/* Selection stays crisp and border-only; avoid pulsing opacity that can hide targets. */
+.region path.legal { animation:none!important; stroke-opacity:1!important; }

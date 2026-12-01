@@ -41,6 +41,7 @@ import { westerosDecks, wildlings } from "../data/westerosData";
 import { areaName, type Lang } from "../i18n";
 import type { HouseId, GameState } from "../types/game";
 import { Board } from "./Board";
+import { isBrowserZoomWheel, mapGestureDelta, mapZoomShortcut, preventBrowserZoom } from "../utils/globalMapZoom";
 import { Dialog, HouseBook, Saves, Setup } from "./Dialogs";
 import {
   Locale,
@@ -56,6 +57,50 @@ const useMatch = create<{
   replace: (game: GameState) => void;
 }>((set) => ({ game: createGame(), replace: (game) => set({ game }) }));
 export function Atlas() {
+  useEffect(() => {
+    const wheel = (event: WheelEvent) => {
+      if (!isBrowserZoomWheel(event)) return;
+      preventBrowserZoom(event);
+      window.dispatchEvent(new CustomEvent("agot:map-zoom-wheel", { detail: { deltaY: event.deltaY, clientX: event.clientX, clientY: event.clientY } }));
+    };
+    const keydown = (event: KeyboardEvent) => {
+      const action = mapZoomShortcut(event);
+      if (!action) return;
+      preventBrowserZoom(event);
+      window.dispatchEvent(new CustomEvent("agot:map-zoom-key", { detail: { action } }));
+    };
+    let previousGestureScale = 1;
+    const gestureStart = (event: Event) => {
+      preventBrowserZoom(event);
+      previousGestureScale = (event as Event & { scale?: number }).scale ?? 1;
+    };
+    const gestureChange = (event: Event) => {
+      preventBrowserZoom(event);
+      const gesture = event as Event & { scale?: number; clientX?: number; clientY?: number };
+      const scale = gesture.scale ?? previousGestureScale;
+      const deltaY = mapGestureDelta(previousGestureScale, scale);
+      if (deltaY !== null) {
+        window.dispatchEvent(new CustomEvent("agot:map-zoom-wheel", { detail: { deltaY, clientX: gesture.clientX ?? window.innerWidth / 2, clientY: gesture.clientY ?? window.innerHeight / 2 } }));
+      }
+      previousGestureScale = scale;
+    };
+    const gestureEnd = (event: Event) => {
+      preventBrowserZoom(event);
+      previousGestureScale = 1;
+    };
+    window.addEventListener("wheel", wheel, { capture: true, passive: false });
+    window.addEventListener("keydown", keydown, { capture: true });
+    window.addEventListener("gesturestart", gestureStart, { capture: true, passive: false });
+    window.addEventListener("gesturechange", gestureChange, { capture: true, passive: false });
+    window.addEventListener("gestureend", gestureEnd, { capture: true, passive: false });
+    return () => {
+      window.removeEventListener("wheel", wheel, true);
+      window.removeEventListener("keydown", keydown, true);
+      window.removeEventListener("gesturestart", gestureStart, true);
+      window.removeEventListener("gesturechange", gestureChange, true);
+      window.removeEventListener("gestureend", gestureEnd, true);
+    };
+  }, []);
   const [l, L] = useState<Lang>(() => {
     try {
       return localStorage.getItem("agot:lang") === "he" ? "he" : "en";

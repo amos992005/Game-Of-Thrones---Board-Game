@@ -1,5 +1,4 @@
 import { Castle, Coins, FastForward, Swords } from "lucide-react";
-import geometry from "../data/geometry.json";
 import { mapData } from "../data/mapData";
 import { areaName } from "../i18n";
 import type { GameState, HouseId, Unit } from "../types/game";
@@ -16,7 +15,7 @@ export type ActionCue = {
 };
 export type ActionSpeed = "normal" | "fast";
 type Point = { x: number; y: number };
-const points = geometry as Record<string, Point>;
+const points: Record<string, Point> = Object.fromEntries(mapData.map((region) => [region.id, region.visualCenter ?? { x: 0, y: 0 }]));
 const area = (id: string, lang: "en" | "he") => {
   const region = mapData.find((item) => item.id === id);
   return region ? areaName(lang, region) : id;
@@ -109,6 +108,10 @@ export function ActionAnimationOverlay({ cue }: { cue: ActionCue | null; speed?:
   const marker = `arrow-${cue.id.replace(/[^a-z0-9-]/gi, "")}`;
   const colors = { march: "#e8bd67", combat: "#e8bd67", raid: "#c7514d", support: "#9fc7e8", power: "#d9bd7a", muster: "#b8c99f" };
   const color = colors[cue.kind];
+  const markerArea = mapData.find((region) => region.id === (cue.to ?? cue.from));
+  const clearance = markerArea?.visualClearance ?? 10;
+  const markerRadius = Math.min(27, Math.max(.25, clearance * .58));
+  const markerStroke = Math.min(3.5, Math.max(.2, markerRadius * .12));
   const dx = end.x - start.x, dy = end.y - start.y;
   const length = Math.max(1, Math.hypot(dx, dy));
   const bend = Math.min(88, length * .18) * (dx * dy >= 0 ? 1 : -1);
@@ -118,7 +121,7 @@ export function ActionAnimationOverlay({ cue }: { cue: ActionCue | null; speed?:
     <g className={`mapActionFx mapAction-${cue.kind}`} pointerEvents="none" aria-hidden="true">
       <defs><marker id={marker} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill={color} /></marker></defs>
       {cue.to && cue.to !== cue.from && <path className="actionVector" d={`M${start.x},${start.y} Q${cx},${cy} ${end.x},${end.y}`} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" markerEnd={`url(#${marker})`} />}
-      <circle cx={end.x} cy={end.y} r="27" fill="none" stroke={color} strokeWidth="3.5" />
+      <circle cx={end.x} cy={end.y} r={markerRadius} fill="none" stroke={color} strokeWidth={markerStroke} />
     </g>
   );
 }
