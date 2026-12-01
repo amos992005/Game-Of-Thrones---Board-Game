@@ -9,6 +9,26 @@ type Geo = TerritoryPoint & { d: string; labelX?: number; labelY?: number; unitX
 type MapContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type MapPath = (data: string) => Path2D;
 const geo = geometry as Record<string, Geo>;
+export const internalNavalBorders = (navalBorders as string[]).flatMap((path) => {
+  const values = path.match(/[-+]?(?:\d*\.\d+|\d+\.?\d*)/g)?.map(Number) ?? [];
+  const points = Array.from({ length: Math.floor(values.length / 2) }, (_, index) => ({ x: values[index * 2], y: values[index * 2 + 1] }));
+  const segments: string[] = [];
+  let fragment: string[] = [];
+  const flush = () => { if (fragment.length > 1) segments.push(`M${fragment.join(" L")}`); fragment = []; };
+  for (let index = 0; index < points.length; index++) {
+    const point = points[index];
+    const previous = points[index - 1];
+    if (point.x <= 735) {
+      if (previous && previous.x > 735) fragment.push(`735,${(previous.y + (point.y - previous.y) * ((previous.x - 735) / (previous.x - point.x))).toFixed(1)}`);
+      fragment.push(`${point.x},${point.y}`);
+    } else {
+      if (previous && previous.x <= 735) fragment.push(`735,${(previous.y + (point.y - previous.y) * ((735 - previous.x) / (point.x - previous.x))).toFixed(1)}`);
+      flush();
+    }
+  }
+  flush();
+  return segments;
+});
 const terrainBands: [string, string][] = [
   ["#dcefe9", "winterfell karhold castle-black the-stony-shore white-harbor widows-watch"],
   ["#9bc9af", "greywater-watch moat-cailin flints-finger seagard the-twins riverrun harrenhal"],
@@ -90,7 +110,7 @@ export function drawStaticMapCanvas(context: MapContext, language: Lang, makePat
   context.setLineDash([9, 8]);
   context.strokeStyle = "#d2ebff";
   context.lineWidth = 2.2;
-  for (const d of navalBorders as string[]) context.stroke(makePath(d));
+  for (const d of internalNavalBorders) context.stroke(makePath(d));
   context.setLineDash([]);
 
   const lands = mapData.filter((region) => region.type === "land");
@@ -136,8 +156,9 @@ export function drawStaticMapCanvas(context: MapContext, language: Lang, makePat
   for (const region of mapData) {
     const p = geo[region.id];
     const name = areaName(language, region);
-    const x = p.labelX ?? p.x;
-    const y = p.labelY ?? p.y;
+    const center = region.visualCenter ?? { x: p.x, y: p.y };
+    const x = p.labelX ?? center.x;
+    const y = center.y - 38;
     const size = region.type === "sea" ? 11.5 : region.type === "port" ? 9 : 21;
     const family = region.type === "sea" ? "Rubik, Arial, sans-serif" : "Frank Ruhl Libre, Rubik, serif";
     context.font = `900 ${size}px ${family}`;
@@ -158,16 +179,14 @@ export function drawStaticMapCanvas(context: MapContext, language: Lang, makePat
     const p = geo[region.id];
     const center = region.visualCenter ?? { x: p.x, y: p.y };
     if (region.type === "port") drawPort(context, center.x, center.y);
-    if (region.type === "land" && region.castleType !== "none") drawCastle(context, p.x, p.y - 35, region.castleType === "stronghold");
+    if (region.type === "land" && region.castleType !== "none") drawCastle(context, center.x, center.y - 74, region.castleType === "stronghold");
     if (region.type === "land") {
       const resources = [
         ...Array(region.supplyBarrels ?? 0).fill("barrel" as const),
         ...Array(region.powerCrowns ?? 0).fill("crown" as const),
       ];
-      const unitX = p.unitX ?? p.x;
-      const unitY = p.unitY ?? p.y;
-      const startX = unitX - resources.length * 8.5;
-      resources.forEach((kind, index) => drawResource(context, kind, startX + index * 17, unitY + 10));
+      const startX = center.x - resources.length * 8.5;
+      resources.forEach((kind, index) => drawResource(context, kind, startX + index * 17, center.y + 70));
     }
   }
   return { territoryCount: mapData.length, landCount: lands.length, seaCount: seas.length, labelCount: mapData.length };

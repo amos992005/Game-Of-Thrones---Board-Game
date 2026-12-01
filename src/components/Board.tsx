@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Compass } from "lucide-react";
 import type { MapDecision } from "../engine/planning";
 import { pendingOrders } from "../engine/gameLoop";
@@ -9,43 +9,24 @@ import type { GameState, HouseId, Unit } from "../types/game";
 import { useText, territory, owner, palette } from "./shared";
 import { drawStaticMapCanvas } from "../utils/staticMapCanvas";
 import { publicAsset } from "../utils/publicAsset";
-import { layoutTerritoryMarkers } from "../utils/territoryGeometry";
 import type { MapCamera, CameraPoint } from "../utils/mapCamera";
 import { canvasCameraButton, canvasViewport, canvasZoomAt, consumeCanvasWheel, hitTestTerritory, mapPointFromViewport, traceTerritory, type CanvasViewport } from "../utils/canvasMap";
 import { ActionBanner, type ActionCue, type ActionSpeed } from "./ActionAnimationOverlay";
+import { drawOrderSprite, drawUnitSprite, getBoardSpriteAtlas, layoutTerritorySprites, type BoardSpriteAtlas, type TerritorySpriteLayout } from "./boardSprites";
 
 const geo = geometry as Record<string, { x: number; y: number; d: string }>;
 const EMPTY_CAMERA: MapCamera = { tx: 0, ty: 0, scale: 1 };
-const houseLetter: Record<HouseId, string> = { stark: "S", lannister: "L", baratheon: "B", greyjoy: "G", tyrell: "T", martell: "M" };
-const unitLetter: Record<Unit, string> = { footman: "F", knight: "K", ship: "S", "siege-engine": "E" };
-const orderLetter = (order: string) => order.toLowerCase().includes("raid") ? "R" : order.toLowerCase().includes("march") ? "M" : order.toLowerCase().includes("defense") ? "D" : order.toLowerCase().includes("support") ? "S" : "P";
 const actionColor: Record<ActionCue["kind"], string> = { march: "#e8bd67", combat: "#e8bd67", raid: "#c7514d", support: "#9fc7e8", power: "#d9bd7a", muster: "#b8c99f" };
-
-function drawUnit(ctx: CanvasRenderingContext2D, x: number, y: number, type: Unit, house: HouseId, scale: number) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
-  ctx.fillStyle = "#242722"; ctx.strokeStyle = palette[house]; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(0, 0, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#e3d9c2"; ctx.strokeStyle = "#f5ebd4"; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(0, 0, 15.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = palette[house]; ctx.font = "900 15px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(unitLetter[type], 0, 1);
-  ctx.restore();
-}
-
-function drawHouseShield(ctx: CanvasRenderingContext2D, x: number, y: number, house: HouseId, scale: number) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
-  ctx.beginPath(); ctx.moveTo(-10, -13); ctx.lineTo(10, -13); ctx.lineTo(10, 0); ctx.quadraticCurveTo(8, 8, 0, 13); ctx.quadraticCurveTo(-8, 8, -10, 0); ctx.closePath();
-  ctx.fillStyle = palette[house]; ctx.strokeStyle = "#382e26"; ctx.lineWidth = 2.4; ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#171914"; ctx.font = "900 11px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(houseLetter[house], 0, -1);
-  ctx.restore();
-}
-
-function drawOrder(ctx: CanvasRenderingContext2D, x: number, y: number, order: string, scale: number, back?: HouseId) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
-  ctx.fillStyle = "#292821"; ctx.strokeStyle = "#a88241"; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.arc(20, 20, 18.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = back ? palette[back] : "#f3e2b8"; ctx.font = "900 16px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(orderLetter(order), 20, 20);
-  ctx.restore();
+type UnitGroup = { type: Unit; house: HouseId; count: number };
+function groupUnitPucks(units: GameState["areas"][string]["units"]): UnitGroup[] {
+  const groups = new Map<string, UnitGroup>();
+  for (const unit of units) {
+    const key = `${unit.type}:${unit.house}`;
+    const group = groups.get(key);
+    if (group) group.count++;
+    else groups.set(key, { type: unit.type, house: unit.house, count: 1 });
+  }
+  return [...groups.values()];
 }
 
 function drawGarrison(ctx: CanvasRenderingContext2D, x: number, y: number, count: number, scale: number) {
@@ -58,6 +39,8 @@ function drawGarrison(ctx: CanvasRenderingContext2D, x: number, y: number, count
 
 function drawDynamicMapLayer(ctx: CanvasRenderingContext2D, props: {
   g: GameState; selected: string; hover: string; decision: MapDecision; cue: ActionCue | null;
+  sprites: BoardSpriteAtlas | null;
+  pieceLayouts: Record<string, { groups: UnitGroup[]; layout: TerritorySpriteLayout }>;
 }) {
   const target = props.hover || props.selected;
   const selectedArea = mapData.find((region) => region.id === target);
@@ -81,19 +64,20 @@ function drawDynamicMapLayer(ctx: CanvasRenderingContext2D, props: {
     ctx.strokeStyle = "#e6c574"; ctx.lineWidth = 2.6; ctx.setLineDash([6, 4]); ctx.stroke(); ctx.setLineDash([]);
   }
 
-  for (const region of mapData) {
-    const area = props.g.areas[region.id];
+  if (props.sprites) for (const region of mapData) {
     const center = region.visualCenter ?? geo[region.id];
-    const markers = layoutTerritoryMarkers(region.visualClearance ?? 12, area.units.length);
-    const house = owner(props.g, region);
-    if (house) drawHouseShield(ctx, center.x + markers.shieldOffset.x * markers.scale, center.y + markers.shieldOffset.y * markers.scale, house, markers.scale);
-    area.units.forEach((unit, index) => {
-      const offset = markers.unitOffsets[index];
-      drawUnit(ctx, center.x + offset.x * markers.scale, center.y + offset.y * markers.scale, unit.type, unit.house, markers.scale);
+    const data = props.pieceLayouts[region.id];
+    const { layout, groups } = data;
+    groups.forEach((group, index) => {
+      const offset = layout.unitOffsets[index];
+      drawUnitSprite(ctx, props.sprites!, group.type, group.house, center.x + offset.x, center.y + offset.y, 38 * layout.scale, group.count);
     });
-    if ((area.garrison || area.neutralForce) > 0) drawGarrison(ctx, center.x + markers.garrisonOffset.x * markers.scale, center.y + markers.garrisonOffset.y * markers.scale, area.garrison || area.neutralForce, markers.scale);
     const order = props.g.orders[region.id];
-    if (order) drawOrder(ctx, center.x - 20 * markers.scale, center.y - 20 * markers.scale, order, markers.scale, props.g.phase === "planning" ? props.g.orderOwners?.[region.id] : undefined);
+    if (order && layout.orderOffset) {
+      drawOrderSprite(ctx, props.sprites, order, center.x + layout.orderOffset.x, center.y + layout.orderOffset.y, 40 * layout.scale, props.g.phase === "planning" ? props.g.orderOwners?.[region.id] : undefined);
+    }
+    const area = props.g.areas[region.id];
+    if ((area.garrison || area.neutralForce) > 0 && layout.garrisonOffset) drawGarrison(ctx, center.x + layout.garrisonOffset.x, center.y + layout.garrisonOffset.y, area.garrison || area.neutralForce, layout.scale);
   }
 
   if (props.cue) {
@@ -128,6 +112,7 @@ export function Board({
   const [zoomPercent, setZoomPercent] = useState(100);
   const canvas = useRef<HTMLCanvasElement>(null);
   const staticLayer = useRef<HTMLCanvasElement | null>(null);
+  const spriteAtlas = useRef<BoardSpriteAtlas | null>(null);
   const camera = useRef<MapCamera>({ ...EMPTY_CAMERA });
   const pointers = useRef(new Map<number, CameraPoint>());
   const gesture = useRef<{ camera: MapCamera; start: CameraPoint; startDistance?: number; midpoint?: CameraPoint; region?: string; moved: boolean } | null>(null);
@@ -135,8 +120,16 @@ export function Board({
   const lastScale = useRef(1);
   const owners = Object.fromEntries(mapData.map((region) => [region.id, owner(g, region)]).filter((entry): entry is [string, HouseId] => !!entry[1]));
   const ownerKey = mapData.map((region) => owners[region.id] ?? "").join("|");
-  const latest = useRef({ g, selected, hover, decision, cue: action, owners });
-  latest.current = { g, selected, hover, decision, cue: action, owners };
+  const pieceLayouts = useMemo(() => Object.fromEntries(mapData.map((region) => {
+    const area = g.areas[region.id];
+    const groups = groupUnitPucks(area.units);
+    const order = g.orders[region.id];
+    const hasGarrison = (area.garrison || area.neutralForce) > 0;
+    const layout = layoutTerritorySprites(region.id, groups.map((group) => group.count), !!order, hasGarrison, region.type === "port" ? 44 : 0);
+    return [region.id, { groups, layout }];
+  })), [g]);
+  const latest = useRef({ g, selected, hover, decision, cue: action, owners, sprites: spriteAtlas.current, pieceLayouts });
+  latest.current = { g, selected, hover, decision, cue: action, owners, sprites: spriteAtlas.current, pieceLayouts };
   const redraw = useRef<() => void>(() => {});
   const scheduleDraw = useCallback(() => {
     if (frame.current !== null) return;
@@ -176,6 +169,13 @@ export function Board({
       window.dispatchEvent(new CustomEvent("agot:map-zoom-state", { detail: { percent: lastScale.current } }));
     }
   };
+
+  useEffect(() => {
+    const atlas = getBoardSpriteAtlas();
+    spriteAtlas.current = atlas;
+    latest.current.sprites = atlas;
+    scheduleDraw();
+  }, [scheduleDraw]);
 
   useEffect(() => {
     let cancelled = false;
