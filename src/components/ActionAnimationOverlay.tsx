@@ -7,7 +7,7 @@ import { Sigil, useText } from "./shared";
 
 export type ActionCue = {
   id: string;
-  kind: "march" | "raid" | "power" | "muster" | "combat";
+  kind: "march" | "raid" | "power" | "muster" | "combat" | "support";
   house: HouseId;
   from: string;
   to?: string;
@@ -107,11 +107,18 @@ export function ActionAnimationOverlay({ cue }: { cue: ActionCue | null; speed?:
   const start = points[cue.from], end = points[cue.to ?? cue.from] ?? start;
   if (!start || !end) return null;
   const marker = `arrow-${cue.id.replace(/[^a-z0-9-]/gi, "")}`;
+  const colors = { march: "#e8bd67", combat: "#e8bd67", raid: "#c7514d", support: "#9fc7e8", power: "#d9bd7a", muster: "#b8c99f" };
+  const color = colors[cue.kind];
+  const dx = end.x - start.x, dy = end.y - start.y;
+  const length = Math.max(1, Math.hypot(dx, dy));
+  const bend = Math.min(88, length * .18) * (dx * dy >= 0 ? 1 : -1);
+  const cx = (start.x + end.x) / 2 - (dy / length) * bend;
+  const cy = (start.y + end.y) / 2 + (dx / length) * bend;
   return (
     <g className={`mapActionFx mapAction-${cue.kind}`} pointerEvents="none" aria-hidden="true">
-      <defs><marker id={marker} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#29311f" /></marker></defs>
-      {cue.to && cue.to !== cue.from && <path d={`M${start.x},${start.y} L${end.x},${end.y}`} fill="none" stroke="#202b20" strokeWidth="3" strokeDasharray="7 5" markerEnd={`url(#${marker})`} />}
-      <circle cx={end.x} cy={end.y} r="24" fill="none" stroke="#9c742f" strokeWidth="3" />
+      <defs><marker id={marker} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill={color} /></marker></defs>
+      {cue.to && cue.to !== cue.from && <path className="actionVector" d={`M${start.x},${start.y} Q${cx},${cy} ${end.x},${end.y}`} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" markerEnd={`url(#${marker})`} />}
+      <circle cx={end.x} cy={end.y} r="27" fill="none" stroke={color} strokeWidth="3.5" />
     </g>
   );
 }

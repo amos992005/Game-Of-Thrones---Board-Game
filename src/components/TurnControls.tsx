@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { Crown } from "lucide-react";
 import type { GameState, HouseId, Unit } from "../types/game";
 import { occupied, legalOrders } from "../engine/planning";
 import {
@@ -29,6 +30,7 @@ import { EventArt } from "./CardArt";
 import { CombatModal } from "./CombatModal";
 import { autoResolveCombat, combatNeedsHumanInput } from "../engine/combat";
 import { VictoryModal } from "./VictoryModal";
+import { BiddingModal, type BiddingResult } from "./BiddingModal";
 import type { ActionCue } from "./ActionAnimationOverlay";
 
 export function fastForwardBotActions(initial: GameState): GameState {
@@ -97,7 +99,10 @@ export function TurnControls({
     {},
   );
   const [showVictory, setShowVictory] = useState(true);
-  useEffect(() => setEventChoices({}), [g.round]);
+  const [biddingOpen, setBiddingOpen] = useState(false);
+  const [leavePower, setLeavePower] = useState(false);
+  const [inlineError, setInlineError] = useState("");
+  useEffect(() => { setEventChoices({}); setBiddingOpen(false); setLeavePower(false); setInlineError(""); }, [g.round, g.phase]);
   useEffect(() => {
     if (g.phase === "gameOver") setShowVictory(true);
   }, [g.phase]);
@@ -320,7 +325,8 @@ export function TurnControls({
       );
     const [from] = entry,
       actor = g.orderOwners?.[from],
-      destinations = marchDestinations(g, from);
+      destinations = marchDestinations(g, from),
+      fromRegion = territory(from);
     if (
       actor !== g.player ||
       !g.areas[from].units.some((u) => u.house === g.player)
@@ -355,6 +361,10 @@ export function TurnControls({
       (n, value) => n + (value ?? 0),
       0,
     );
+    const leavingAll = fromRegion.type === "land" && !fromRegion.houseHome &&
+      selectedCount === (g.areas[from].units.filter((unit) => unit.house === g.player).length) &&
+      g.areas[from].controlToken !== g.player;
+    const needsLeavePower = leavingAll && g.houses[g.player].power > 0;
     return box(
       t("MARCHES", "צעידות"),
       t(
@@ -384,41 +394,17 @@ export function TurnControls({
               </select>
             </label>
           ))}
+        {needsLeavePower && <label className="leavePowerToggle"><input type="checkbox" checked={leavePower} onChange={(event) => setLeavePower(event.target.checked)}/><Crown size={16}/>{t("Leave a Power token to retain control (cost: 1 Power)", "השאר אסימון כוח לשמירת שליטה באזור (עלות: 1 כוח)")}</label>}
+        {inlineError && <p className="inlineActionError" role="alert">{inlineError}</p>}
         {destinations.map((id) => (
-          <button
-            disabled={!selectedCount}
-            key={id}
-            onClick={() => {
-              try {
-                update(march(g, from, id, selection), { kind: "march", house: g.player, from, to: id });
-                setMarchCounts({});
-              } catch (error) {
-                if (
-                  error instanceof Error &&
-                  error.message.includes("Choose whether")
-                ) {
-                  const leave = window.confirm(
-                    t(
-                      "Leave a Power token to keep control of the vacated land?",
-                      "להשאיר אסימון כוח כדי לשמור על השליטה באזור שפונה?",
-                    ),
-                  );
-                  try {
-                    update(march(g, from, id, selection, leave), { kind: "march", house: g.player, from, to: id });
-                  } catch (retryError) {
-                    alert(
-                      retryError instanceof Error
-                        ? retryError.message
-                        : String(retryError),
-                    );
-                  }
-                } else
-                  alert(error instanceof Error ? error.message : String(error));
-              }
-            }}
-          >
-            {area(id)}
-          </button>
+          <button disabled={!selectedCount} key={id} onClick={() => {
+            setInlineError("");
+            try {
+              const next = leavingAll ? march(g, from, id, selection, leavePower && needsLeavePower) : march(g, from, id, selection);
+              update(next, { kind: "march", house: g.player, from, to: id });
+              setMarchCounts({}); setLeavePower(false);
+            } catch (error) { setInlineError(error instanceof Error ? error.message : String(error)); }
+          }}>{area(id)}</button>
         ))}
         <button onClick={() => update(passMarch(g, from))}>
           {t("Pass", "דלג")}
@@ -477,6 +463,7 @@ export function TurnControls({
         `פתרו את ${area(from)}: אספו כוח או גייסו עם פקודת טירה מכוכבת.`,
       ),
       <>
+        {inlineError && <p className="inlineActionError" role="alert">{inlineError}</p>}
         <button onClick={() => update(resolvePower(g, from))}>
           {t("Collect Power", "אספו כוח")}
         </button>
@@ -488,7 +475,7 @@ export function TurnControls({
                 try {
                   update(resolvePower(g, from, "muster", unit));
                 } catch (error) {
-                  alert(error instanceof Error ? error.message : String(error));
+                  setInlineError(error instanceof Error ? error.message : String(error));
                 }
               }}
             >
@@ -582,7 +569,7 @@ export function TurnControls({
                   : ["no-defense", "no-march-plus-one", "none"]
               ).map((x) => (
                 <option key={x} value={x}>
-                  {x}
+                  {{ supply: t("Supply", "אספקה"), mustering: t("Mustering", "גיוס"), none: t("No additional effect", "ללא השפעה נוספת"), "clash-of-kings": t("Clash of Kings", "עימות המלכים"), "game-of-thrones": t("Game of Thrones", "משחקי הכס"), "no-defense": t("No Defense orders", "ללא פקודות הגנה"), "no-march-plus-one": t("No +1 March orders", "ללא צעדת ‎+1") }[x]}
                 </option>
               ))}
             </select>
@@ -591,61 +578,21 @@ export function TurnControls({
         <button
           className="gold"
           disabled={prompts.some(({ card }) => !eventChoices[card])}
-          onClick={() => {
-            const bids: Partial<Record<HouseId, number>> = {};
-            const clashBids: Partial<
-              Record<
-                "ironThrone" | "fiefdoms" | "kingsCourt",
-                Partial<Record<HouseId, number>>
-              >
-            > = {};
-            if (needsClash) {
-              const botBids = Object.fromEntries((Object.keys(g.bots) as HouseId[]).map((house) => [house, chooseClashBids(g, house)]));
-              for (const track of [
-                "ironThrone",
-                "fiefdoms",
-                "kingsCourt",
-              ] as const) {
-                const raw = window.prompt(
-                  t(
-                    `Secret bid for ${track} (0 to pass):`,
-                    `הצעה סודית למסלול ${track} (0 לדילוג):`,
-                  ),
-                  "0",
-                );
-                const one: Partial<Record<HouseId, number>> = {
-                  [g.player]: Math.max(
-                    0,
-                    Math.min(g.houses[g.player].power, Number(raw) || 0),
-                  ),
-                };
-                for (const house of Object.keys(g.bots) as HouseId[])
-                  one[house] = Math.min(g.houses[house].power, botBids[house]?.[track] ?? 0);
-                clashBids[track] = one;
-              }
-            }
-            if (needsAttack) {
-              const raw = window.prompt(
-                t(
-                  "Secret Power bid for the Wildlings (0 to pass):",
-                  "הצעת כוח סודית לפראים (0 לדילוג):",
-                ),
-                "0",
-              );
-              bids[g.player] = Math.max(
-                0,
-                Math.min(g.houses[g.player].power, Number(raw) || 0),
-              );
-              for (const house of Object.keys(g.bots) as HouseId[])
-                bids[house] = chooseWildlingBid(g, house);
-            }
-            update(
-              resolveWesteros(g, { choices: eventChoices, bids, clashBids }),
-            );
-          }}
+          onClick={() => needsClash || needsAttack ? setBiddingOpen(true) : update(resolveWesteros(g, { choices: eventChoices }))}
         >
           {t("Resolve events & begin Planning", "פתרו אירועים והתחילו תכנון")}
         </button>
+        {biddingOpen && <BiddingModal
+          g={g}
+          needsClash={needsClash}
+          needsWildling={needsAttack}
+          botClashBids={Object.fromEntries((Object.keys(g.bots) as HouseId[]).map((house) => [house, chooseClashBids(g, house)]))}
+          botWildlingBids={Object.fromEntries((Object.keys(g.bots) as HouseId[]).map((house) => [house, chooseWildlingBid(g, house)]))}
+          wildlingTitle={title(g.decks.wildling[0] ?? "")}
+          wildlingStake={(() => { const card = wildlings.find((item) => item.id === g.decks.wildling[0]); return card ? t(`Highest bid: ${card.highest.text.en} Lowest bid: ${card.lowest.text.en}`, `ההצעה הגבוהה: ${card.highest.text.he} ההצעה הנמוכה: ${card.lowest.text.he}`) : t("Win to claim the highest-bid reward; lose and the lowest bidder suffers.", "המציע הגבוה מקבל את הפרס; המציע הנמוך סופג את העונש."); })()}
+          onClose={() => setBiddingOpen(false)}
+          onResolve={(result: BiddingResult) => { setBiddingOpen(false); update(resolveWesteros(g, { choices: eventChoices, bids: result.bids, clashBids: result.clashBids, tieOrders: result.tieOrders })); }}
+        />}
       </>,
     );
   }

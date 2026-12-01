@@ -209,15 +209,13 @@ function UnitGlyph({
 }
 export function UnitPiece({ type, house }: { type: Unit; house: HouseId }) {
   return (
-    <g>
-      <ellipse cy="12" rx="10.4" ry="2.7" fill="#1d150c" opacity=".4" />
-      <UnitGlyph type={type} fill="#fbf2da" />
-      <UnitGlyph
-        type={type}
-        fill={bannerColors[house]}
-        rim="#2a2216"
-        rimWidth={1.1}
-      />
+    <g className="unitPuck">
+      <ellipse cy="21" rx="19" ry="5" fill="#080a09" opacity=".42" />
+      <circle r="19" fill="#262a27" stroke={bannerColors[house]} strokeWidth="4" />
+      <circle r="15.5" fill="#e3d9c2" stroke="#f5ebd4" strokeWidth="1" />
+      <g transform="translate(-12 -12) scale(1.12)">
+        <UnitGlyph type={type} fill={bannerColors[house]} rim="#27231a" rimWidth={1.8} />
+      </g>
     </g>
   );
 }

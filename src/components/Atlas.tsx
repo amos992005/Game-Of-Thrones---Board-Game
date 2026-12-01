@@ -1,9 +1,9 @@
 import { EventGallery } from "./Cards";
-import { HousePowerReadout, PlayerPowerBadge } from "./PowerHud";
 import { ActionBanner, inferActionCue, type ActionCue, type ActionSpeed } from "./ActionAnimationOverlay";
 import { TurnControls } from "./TurnControls";
+import { SideHud, type FeedEntry } from "./SideHud";
 import { UnitPiece } from "./BoardPieces";
-import { Guide, OrderPicker } from "./Planning";
+import { OrderPicker } from "./Planning";
 import { planningDecision, occupied, placeOrder } from "../engine/planning";
 import { marchDestinations, musterDestinations, raidTargets } from "../engine/actionPhase";
 import { pendingOrders } from "../engine/gameLoop";
@@ -16,20 +16,17 @@ import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import {
   Crown,
-  Map as MapIcon,
   Shield,
   BookOpen,
   Save,
   Plus,
   Compass,
   Flag,
-  ChevronRight,
   Castle,
   Barrel,
   Swords,
   ScanEye,
   Link2,
-  Globe2,
   Mountain,
   Anchor,
   ScrollText,
@@ -40,7 +37,7 @@ import {
 import { createGame } from "../engine/setup";
 import { resolvePactDecision } from "../engine/actionPhase";
 import { mapData } from "../data/mapData";
-import { armyLimits } from "../data/westerosData";
+import { westerosDecks, wildlings } from "../data/westerosData";
 import { areaName, type Lang } from "../i18n";
 import type { HouseId, GameState } from "../types/game";
 import { Board } from "./Board";
@@ -49,12 +46,10 @@ import {
   Locale,
   useText,
   owner,
-  order,
   territory,
   palette,
   Sigil,
   units,
-  victory,
 } from "./shared";
 const useMatch = create<{
   game: GameState;
@@ -93,6 +88,7 @@ function Table({ toggle }: { toggle: () => void }) {
     [actionSpeed, setActionSpeed] = useState<ActionSpeed>("fast"),
     [inspectorOpen, setInspectorOpen] = useState(false),
     [soundOn, setSoundOn] = useState(() => { try { return localStorage.getItem("agot:sound") !== "off"; } catch { return true; } });
+  const [actionFeed, setActionFeed] = useState<FeedEntry[]>([]);
   const cueTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const actionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -111,6 +107,47 @@ function Table({ toggle }: { toggle: () => void }) {
     if (next.decisionAnnouncement?.en?.includes("Betrayal") && next.decisionAnnouncement !== g.decisionAnnouncement) playTabletopCue("horn", soundOn);
     const inferred = inferActionCue(g, next);
     const candidate = hint ? { id: `${hint.kind}-${Date.now()}`, ...hint } : inferred;
+    const feedEntry = (en: string, he: string) => setActionFeed((items) => [{ id: `${Date.now()}-${Math.random()}`, en, he }, ...items].slice(0, 6));
+    if (g.phase === "westeros" && next.phase !== "westeros") {
+      const cardName = (id: string, lang: Lang) => [...westerosDecks.I, ...westerosDecks.II, ...westerosDecks.III].find((card) => card.id === id)?.title[lang] ?? wildlings.find((card) => card.id === id)?.title[lang] ?? (lang === "en" ? "an event" : "אירוע");
+      const namesEn = (g.revealed ?? []).map(({ card }) => cardName(card, "en")).join(", ");
+      const namesHe = (g.revealed ?? []).map(({ card }) => cardName(card, "he")).join(", ");
+      feedEntry(`Westeros events resolved${namesEn ? `: ${namesEn}` : ""}.`, `אירועי וסטרוז נפתרו${namesHe ? `: ${namesHe}` : ""}.`);
+    } else if (g.phase === "combat" && next.phase !== "combat" && g.combat) {
+      const winner = g.combat.winner ? w(g.combat.winner) : "";
+      feedEntry(`Combat at ${areaName(l, territory(g.combat.area))} concluded${winner ? `; ${winner} prevails` : ""}.`, `הקרב ב${areaName(l, territory(g.combat.area))} הסתיים${winner ? `; בית ${winner} ניצח` : ""}.`);
+    } else if (candidate) {
+      const fromName = areaName(l, territory(candidate.from));
+      const toName = candidate.to ? areaName(l, territory(candidate.to)) : "";
+      const houseName = w(candidate.house);
+      const en = candidate.kind === "march" || candidate.kind === "combat" ? `${houseName} ${candidate.kind === "combat" ? "engages in combat at" : "marches to"} ${toName || fromName}.`
+        : candidate.kind === "raid" ? `${houseName} raids ${toName || "an adjacent order"}.`
+        : candidate.kind === "muster" ? `${houseName} musters ${{footman:"a Footman",knight:"a Knight",ship:"a Ship","siege-engine":"a Siege Engine"}[candidate.unit ?? "footman"]} at ${toName || fromName}.`
+        : `${houseName} consolidates ${candidate.amount ?? 0} Power at ${fromName}.`;
+      const he = candidate.kind === "march" || candidate.kind === "combat" ? `בית ${houseName} ${candidate.kind === "combat" ? "נכנס לקרב ב" : "צועד אל"} ${toName || fromName}.`
+        : candidate.kind === "raid" ? `בית ${houseName} פושט על ${toName || "פקודה סמוכה"}.`
+        : candidate.kind === "muster" ? `בית ${houseName} מגייס ${{footman:"חייל רגלי",knight:"אביר",ship:"ספינה","siege-engine":"מכונת מצור"}[candidate.unit ?? "footman"]} ב${toName || fromName}.`
+        : `בית ${houseName} מבסס ${candidate.amount ?? 0} כוח ב${fromName}.`;
+      feedEntry(en, he);
+    } else if (g.phase === "planning" && Object.keys(next.orders).length > Object.keys(g.orders).length) {
+      feedEntry("A secret order was placed.", "הוצבה פקודה סודית.");
+    }
+    const resolvedPhase = g.phase === "raids" ? ["resolvedRaids", "raid"] as const
+      : g.phase === "marches" ? ["resolvedMarches", "march"] as const
+      : g.phase === "power" ? ["resolvedPower", "powerOrder"] as const : null;
+    if (resolvedPhase && next.turn) {
+      const [key, kind] = resolvedPhase;
+      const before = g.turn?.[key] ?? [];
+      for (const area of (next.turn[key] ?? []).filter((id) => !before.includes(id) && id !== candidate?.from)) {
+        const actor = g.orderOwners?.[area] ?? next.orderOwners?.[area] ?? g.player;
+        const name = areaName(l, territory(area));
+        const house = w(actor);
+        const action = kind === "raid" ? ["resolved a Raid from", "פתר פשיטה מ־"] as const
+          : kind === "march" ? ["resolved a March from", "פתר צעדה מ־"] as const
+          : ["resolved Consolidate Power at", "פתר ביסוס כוח ב־"] as const;
+        feedEntry(`${house} ${action[0]} ${name}.`, `בית ${house} ${action[1]}${name}.`);
+      }
+    }
     const cue = next.combat && !g.combat && candidate?.kind === "march"
       ? { ...candidate, kind: "combat" as const }
       : candidate;
@@ -166,8 +203,11 @@ function Table({ toggle }: { toggle: () => void }) {
   return (
     <>
       <header className="slimTopBar">
-        <div className="turnSnapshot"><strong>{t("Round", "סיבוב")} {g.round}</strong><span>{t(g.phase.toUpperCase(), g.phase === "planning" ? "תכנון" : g.phase === "raids" ? "פשיטות" : g.phase === "marches" ? "צעידות" : g.phase === "power" ? "ביסוס כוח" : g.phase === "westeros" ? "וסטרוז" : g.phase === "combat" ? "קרב" : g.phase)}</span></div>
+        <div className="turnSnapshot"><strong>{t("Round", "סיבוב")} {g.round}</strong><span>{t(({planning:"Planning",raven:"Messenger Raven",raids:"Raids",marches:"Marches",power:"Consolidate Power",westeros:"Westeros",combat:"Combat",gameOver:"Game over"})[g.phase],({planning:"תכנון",raven:"עורב השליח",raids:"פשיטות",marches:"צעידות",power:"ביסוס כוח",westeros:"וסטרוז",combat:"קרב",gameOver:"המשחק הסתיים"})[g.phase])}</span></div>
         <button className="seatCompact" onClick={() => inspect(g.player)} aria-label={t(`House ${w(g.player)} · ${g.houses[g.player].power} available Power`, `בית ${w(g.player)} · ${g.houses[g.player].power} אסימוני כוח זמינים`)}><Sigil id={g.player} size={23}/><b>{g.houses[g.player].power}</b></button>
+        <div className="phaseStepper" aria-label={t("Current game phase", "שלב המשחק הנוכחי")}>
+          {(["westeros", "planning", "raids", "marches", "power"] as const).map((phase, index) => <span key={phase} className={g.phase === phase || (phase === "marches" && g.phase === "combat") || (phase === "planning" && g.phase === "raven") ? "active" : ""}><b>{index + 1}</b>{t(({westeros:"Westeros",planning:"Planning",raids:"Raids",marches:"Marches",power:"Power"})[phase],({westeros:"וסטרוז",planning:"תכנון",raids:"פשיטות",marches:"צעידות",power:"ביסוס כוח"})[phase])}</span>)}
+        </div>
         <nav className="mapTools" aria-label={t("Game tools", "כלי משחק")}>
           <button onClick={() => M("tracks")}><Flag size={16}/>{t("Tracks", "מסלולים")}</button>
           <button className="relativeTool" onClick={() => M("diplomacy")}><Link2 size={16}/>{t("Diplomacy", "דיפלומטיה")}{!!g.incomingRavens?.length && <i>{g.incomingRavens.length}</i>}</button>
@@ -179,115 +219,7 @@ function Table({ toggle }: { toggle: () => void }) {
           <button className="langCompact" onClick={toggle} aria-label={t("Switch language", "החלפת שפה")}>{l === "en" ? "עב" : "EN"}</button>
         </nav>
       </header>
-      <header className="mast">
-        <a
-          className="brand"
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            M("");
-            window.scrollTo(0, 0);
-          }}
-        >
-          <span className="brandIcon">
-            <Crown />
-          </span>
-          <div>
-            <strong>{t("Westeros", "וסטרוז")}</strong>
-            <small>{t("THE STRATEGY TABLE", "שולחן האסטרטגיה")}</small>
-          </div>
-        </a>
-        <nav>
-          <button className={!modal ? "navOn" : ""} onClick={() => M("")}>
-            <MapIcon />
-            {t("War Table", "שולחן המלחמה")}
-          </button>
-          <button onClick={() => inspect(g.player)}>
-            <Shield />
-            {t("Houses", "בתים")}
-          </button>
-          <button onClick={() => M("cards")}>
-            <BookOpen />
-            {t("Card Library", "ספריית קלפים")}
-          </button>
-          <button onClick={() => M("diplomacy")} className={modal === "diplomacy" ? "navOn diplomacyNav" : "diplomacyNav"}>
-            <Link2 />
-            {t("Diplomacy", "דיפלומטיה")}
-            {!!g.incomingRavens?.length && <span className="diplomacyCount">{g.incomingRavens.length}</span>}
-          </button>
-        </nav>
-        <div className="topActions">
-          <button
-            onClick={toggle}
-            className="language"
-            dir="ltr"
-            aria-label={t("Switch to Hebrew", "מעבר לאנגלית")}
-          >
-            <Globe2 />
-            <span className={l === "he" ? "bright" : ""}>עברית</span>
-            <i /> <span className={l === "en" ? "bright" : ""}>EN</span>
-          </button>
-          <button className="outline" onClick={() => M("saves")}>
-            <Save />
-            {t("Save / Load", "שמירה / טעינה")}
-          </button>
-        </div>
-      </header>
-      <main>
-        <div className="topline">
-          <span className="rule" />
-          {t("CAMPAIGN COMMAND", "מפקדת המערכה")}
-          <span className="diamond">◆</span>
-          {t("SECOND EDITION", "מהדורה שנייה")}
-        </div>
-        <div className="pagehead">
-          <div>
-            <h1>{t("The War Table", "שולחן המלחמה")}</h1>
-            <p>
-              {t(
-                "A Game of Thrones: The Board Game · Six-house campaign",
-                "משחקי הכס: משחק הלוח · מערכה לשישה בתים",
-              )}
-            </p>
-          </div>
-          <button className="gold" onClick={() => M("setup")}>
-            <Plus />
-            {t("New game", "משחק חדש")}
-          </button>
-        </div>
-        <div className="campaignStrip">
-          <div className="phaseTrail">
-            {(["westeros", "planning", "action"] as const).map((p, i) => (
-              <span
-                className={
-                  p === g.phase ||
-                  (p === "action" &&
-                    ["raids", "marches", "power"].includes(g.phase))
-                    ? "now"
-                    : ""
-                }
-                key={p}
-              >
-                <b>{i + 1}</b>
-                {w(p)}
-              </span>
-            ))}
-          </div>
-          <div className="campaignHudRight">
-            <span className="playerSeat">
-              <Sigil id={g.player} size={20} />
-              {t("Playing as House ", "משחקים בבית ")}
-              {w(g.player)}
-            </span>
-            <PlayerPowerBadge g={g} />
-            <button className="oathBadge" onClick={() => M("diplomacy")} aria-label={t("Open diplomacy", "פתיחת דיפלומטיה")}>
-              <Link2 size={15} /> <b>{g.oathReputation ?? 70}</b>
-              {!!g.incomingRavens?.length && <i>{g.incomingRavens.length}</i>}
-            </button>
-          </div>
-        </div>
-        <Guide g={g} decision={decision} choose={choose} />
-        <TurnControls g={g} update={updateGame} onNewCampaign={() => M("setup")} />
+      <main className="gameViewport">
         <div className="tableGrid">
           <div className="stack">
             <Board
@@ -301,58 +233,18 @@ function Table({ toggle }: { toggle: () => void }) {
               onPreview={P}
               onEmpty={() => setInspectorOpen(false)}
             />
-
+            <TurnControls g={g} update={updateGame} onNewCampaign={() => M("setup")} />
             {inspectorOpen && <div className="territoryDrawerShade" onClick={() => setInspectorOpen(false)}><div onClick={(event) => event.stopPropagation()}><Inspector g={g} sel={sel} select={(id) => { S(id); P(""); }} inspect={inspect} onClose={() => setInspectorOpen(false)} /></div></div>}
           </div>
-          <div className="stack">
-            <RealmLedger g={g} inspect={inspect} />
-            <section className="panel">
-              <div className="panelHead">
-                <h2>
-                  <Flag />
-                  {t("Great Houses", "הבתים הגדולים")}
-                </h2>
-                <small>06</small>
-              </div>
-              <div className="roster">
-                {order.map((id) => (
-                  <button onClick={() => inspect(id)} key={id}>
-                    <span
-                      className="littleShield"
-                      style={{ color: palette[id] }}
-                    >
-                      <Sigil id={id} size={22} />
-                    </span>
-                    <span>
-                      {t("House ", "בית ")}
-                      {w(id)}
-                    </span>
-                    {id === g.player ? (
-                      <label className="tag">{t("YOU", "אתם")}</label>
-                    ) : (
-                      <small>{t("BOT", "בוט")}</small>
-                    )}
-                    <HousePowerReadout g={g} house={id} />
-                    <ChevronRight size={14} />
-                  </button>
-                ))}
-              </div>
-            </section>
-          </div>
         </div>
-        <footer>
-          <Crown size={14} />
-          {t("WESTEROS", "וסטרוז")}
-          <i />{" "}
-          {t("A GAME OF THRONES · SECOND EDITION", "משחקי הכס · מהדורה שנייה")}
-        </footer>
+        <SideHud g={g} feed={actionFeed} inspect={inspect} />
       </main>
       {g.pendingPactDecision && (
         <div className="pactDecisionShade" role="presentation">
           <section className="pactDecisionCard" role="alertdialog" aria-modal="true" aria-label={t("Oath at the crossroads", "שבועה בצומת") }>
             <small>{t("THE MOMENT OF TRUTH", "רגע האמת")}</small>
             <h2>{t("Honor or betray?", "לכבד או לבגוד?")}</h2>
-            <p>{t(`You promised House ${w(g.pendingPactDecision.counterpart)} not to ${g.pendingPactDecision.kind === "march" ? "march into" : "raid"} ${areaName(l, territory(g.pendingPactDecision.targetArea))}. This promise is not binding: choose whether to keep your word.`, `הבטחתם לבית ${w(g.pendingPactDecision.counterpart)} שלא ${g.pendingPactDecision.kind === "march" ? "לצעוד אל" : "לפשוט על"} ${g.pendingPactDecision.targetArea}. ההבטחה אינה מחייבת: בחרו אם לעמוד במילתכם.`)}</p>
+            <p>{t(`You promised House ${w(g.pendingPactDecision.counterpart)} not to ${g.pendingPactDecision.kind === "march" ? "march into" : "raid"} ${areaName(l, territory(g.pendingPactDecision.targetArea))}. This promise is not binding: choose whether to keep your word.`, `הבטחתם לבית ${w(g.pendingPactDecision.counterpart)} שלא ${g.pendingPactDecision.kind === "march" ? "לצעוד אל" : "לפשוט על"} ${areaName(l, territory(g.pendingPactDecision.targetArea))}. ההבטחה אינה מחייבת: בחרו אם לעמוד במילתכם.`)}</p>
             <div><button className="gold" onClick={() => updateGame(resolvePactDecision(g, true))}>{t("Honor the pact", "כבדו את ההסכם")}</button><button className="betrayButton" onClick={() => updateGame(resolvePactDecision(g, false))}>{t("Betray and proceed", "בגדו והמשיכו")}</button></div>
           </section>
         </div>

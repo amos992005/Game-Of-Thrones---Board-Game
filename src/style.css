@@ -1,5 +1,15 @@
 @import "tailwindcss";
 @import "@fontsource/inter/latin-400.css";
+@import "@fontsource/rubik/latin-400.css";
+@import "@fontsource/rubik/latin-500.css";
+@import "@fontsource/rubik/latin-700.css";
+@import "@fontsource/rubik/hebrew-400.css";
+@import "@fontsource/rubik/hebrew-500.css";
+@import "@fontsource/rubik/hebrew-700.css";
+@import "@fontsource/frank-ruhl-libre/hebrew-700.css";
+@import "@fontsource/frank-ruhl-libre/hebrew-900.css";
+@import "@fontsource/frank-ruhl-libre/latin-700.css";
+@import "@fontsource/frank-ruhl-libre/latin-900.css";
 @import "@fontsource/inter/latin-500.css";
 @import "@fontsource/inter/latin-600.css";
 @import "@fontsource/cinzel/latin-500.css";
@@ -13,11 +23,12 @@
   --gold: #c6a66a;
   --ink: #eee9dc;
   --muted: #a2a69b;
-  --title: Cinzel, Georgia, serif;
+  --title: "Frank Ruhl Libre", Cinzel, Georgia, serif;
   background: var(--bg);
   color: var(--ink);
   font:
-    14px/1.5 Inter,
+    14px/1.5 Rubik,
+    Inter,
     Arial,
     sans-serif;
 }
@@ -2237,3 +2248,132 @@ main { display:flex; flex-direction:column; }
 .mapPanel { height:100%; min-height:0; }
 @media(max-width:760px) { .mapPanel { height:100%; } }
 @media(max-width:430px) { .mapPanel { height:100%; } }
+
+/* Immersive widescreen HUD: full map canvas with side information floating over the lateral seas. */
+.gameViewport { position:fixed!important; inset:48px 0 0!important; width:100%!important; height:auto!important; max-width:none!important; margin:0!important; padding:0!important; overflow:hidden; }
+.gameViewport .tableGrid { position:absolute; inset:0; display:block; height:100%; min-height:0; }
+.gameViewport .tableGrid>.stack:first-child { display:block; position:absolute; inset:0; height:100%; padding:0; }
+.gameViewport .mapPanel { position:absolute; inset:0; width:100%; height:100%!important; min-height:0; border:0; border-radius:0; }
+.gameViewport .mapPanel>.panelHead { position:absolute; top:10px; inset-inline-end:58px; z-index:8; }
+.gameViewport .mapPanel>.panelHead h2 { display:none; }
+.gameViewport .mapField { width:100%; height:100%; }
+.gameViewport .mapPlate { display:none; }
+.gameViewport .mapPanel>.actionBanner { top:12px; inset-inline-start:50%; transform:translateX(-50%); width:max-content; max-width:min(520px,60vw); }
+.phaseStepper { display:flex; align-items:center; gap:4px; min-width:0; margin-inline:10px auto; overflow:hidden; }
+.phaseStepper span { display:flex; align-items:center; gap:4px; padding:4px 6px; color:#a8a596; white-space:nowrap; border-bottom:2px solid transparent; font-size:9px; }
+.phaseStepper span b { display:grid; place-items:center; width:16px; height:16px; border-radius:50%; background:#30332c; font-size:9px; }
+.phaseStepper span.active { color:#f3d38b; border-bottom-color:#d4ad61; text-shadow:0 0 10px #dfb55b80; }
+.phaseStepper span.active b { color:#1b1810; background:#dbb45f; box-shadow:0 0 12px #d8b25699; }
+.sideHudDesktop { position:fixed; z-index:28; inset:48px 0 0; pointer-events:none; }
+.sideHud { position:absolute; top:12px; bottom:14px; display:flex; flex-direction:column; gap:11px; overflow:hidden; padding:11px; border:1px solid #bca36c55; border-radius:10px; color:#eee5d0; background:linear-gradient(145deg,#171a17eF,#101311e8); box-shadow:0 12px 36px #0008,inset 0 1px #ffffff0c; backdrop-filter:blur(12px); pointer-events:auto; }
+.sideHud-roster { left:12px; width:214px; }
+.sideHud-realm { right:12px; width:272px; }
+.sideHudTitle { min-height:29px; display:flex; align-items:center; justify-content:space-between; padding-bottom:7px; border-bottom:1px solid #b49b5a44; color:#ecd89f; font-family:var(--title); font-size:13px; }
+.sideHudClose { display:none; padding:4px; border:0; color:#d6cfbc; background:transparent; }
+.sideRoster { display:grid; gap:7px; overflow:auto; }
+.sideHouse { position:relative; display:grid; grid-template-columns:31px 1fr; gap:3px 7px; min-height:52px; padding:7px; text-align:start; border:1px solid color-mix(in srgb,var(--house) 38%,#34362e); border-inline-start:3px solid var(--house); border-radius:7px; color:#ddd6c6; background:#252720b8; transition:transform .16s,border-color .16s,box-shadow .16s; }
+.sideHouse:hover { transform:translateX(2px); border-color:var(--house); }
+.sideHouse.isActive { border-color:#f1cd78; box-shadow:0 0 0 1px #f1cd7866,0 0 16px #d7a94c62,inset 0 0 18px #d7a94c14; animation:turn-glow 2.4s ease-in-out infinite alternate; }
+@keyframes turn-glow { to { box-shadow:0 0 0 2px #f1cd78a8,0 0 22px #d7a94c88,inset 0 0 18px #d7a94c20; } }
+.sideHouseSigil { grid-row:span 2; display:grid; place-items:center; }
+.sideHouseName { display:flex; align-items:center; justify-content:space-between; gap:3px; min-width:0; font-size:12px; font-weight:700; }
+.turnBadge { color:#f6d993; font-size:8px; white-space:nowrap; animation:badge-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes badge-pulse { to { text-shadow:0 0 10px #ffdc7d; opacity:.65; } }
+.sideHouseStats { display:flex; gap:8px; color:#d4c59e; }
+.sideHouseStats i { display:inline-flex; align-items:center; gap:2px; font-size:10px; font-style:normal; }
+.sideHouseStats i svg { color:#c8aa62; }
+.miniTracks { display:grid; gap:8px; }
+.miniTrack { display:grid; gap:4px; padding-bottom:7px; border-bottom:1px solid #ffffff12; }
+.miniTrack label,.threatTrack label { display:flex; align-items:center; gap:5px; color:#c9b77e; font-size:10px; font-weight:700; }
+.trackSeats { display:grid; grid-template-columns:repeat(6,1fr); gap:3px; }
+.trackSeats button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:3px 1px; border:1px solid #ffffff10; border-radius:4px; background:#ffffff06; }
+.trackSeats button.isPlayer { border-color:#d6b66a80; background:#d6b66a15; }
+.trackSeats b { color:#85877f; font-size:8px; }
+.threatTrack { display:grid; gap:5px; }
+.threatTrack label { justify-content:space-between; }
+.threatTrack label strong { color:#e9a28d; }
+.threatTrack>div { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+.threatTrack i { height:7px; border:1px solid #654641; border-radius:4px; background:#392927; }
+.threatTrack i.lit { border-color:#c8795d; background:linear-gradient(90deg,#b35243,#e6a26e); box-shadow:0 0 8px #d76c4c55; }
+.liveFeed { display:flex; flex-direction:column; gap:5px; min-height:0; overflow:auto; padding-top:8px; border-top:1px solid #c2a35a44; }
+.liveFeed h3 { display:flex; align-items:center; gap:6px; margin:0 0 2px; color:#e1ce9a; font-size:11px; }
+.liveFeed article,.liveFeed p { margin:0; padding:6px 7px; border-inline-start:2px solid #bd9c58; border-radius:0 4px 4px 0; color:#d0ccbe; background:#ffffff08; font-size:10px; line-height:1.35; }
+.liveFeed article:first-of-type { border-color:#e0bd67; color:#f2e2b8; background:#b89d5414; }
+.sideHudToggles,.sideHudMobileShade { display:none; }
+.turnControls { position:fixed!important; z-index:32; left:50%; bottom:12px; transform:translateX(-50%); width:min(900px,calc(100vw - 560px)); min-width:520px; max-height:30vh; overflow:auto; border:1px solid #bd9b58aa!important; background:linear-gradient(100deg,#171914f2,#22231df2)!important; box-shadow:0 10px 34px #0009,0 0 18px #cba95b24!important; backdrop-filter:blur(12px); }
+.turnControls.revealModal { position:fixed!important; top:50%; left:50%; bottom:auto; transform:translate(-50%,-50%); width:min(900px,88vw); min-width:min(520px,88vw); max-height:82vh; z-index:90; }
+.leavePowerToggle { display:flex; align-items:center; gap:7px; padding:7px 10px; border:1px solid #d8b461; border-radius:6px; color:#f2d88f!important; background:#81622b39; font-size:11px; }
+.leavePowerToggle input { accent-color:#dcbd72; }
+.inlineActionError { color:#ffb1a2!important; font-size:11px!important; }
+.maplabel.land { font-family:"Frank Ruhl Libre",Rubik,serif; font-size:21px!important; font-weight:900; fill:#f7edcf; stroke:#182019; stroke-width:2.6px; paint-order:stroke fill; stroke-linejoin:round; filter:drop-shadow(0 1px 2px #000); }
+.maplabel.sea { font-family:Rubik,Arial,sans-serif; stroke:#13262c; stroke-width:2px; paint-order:stroke fill; }
+.ownershipGlow { filter:drop-shadow(0 0 4px currentColor); }
+.resourceMarks { opacity:.92; filter:drop-shadow(0 1px 2px #0009); }
+.unitPuck { filter:drop-shadow(0 2px 2px #0009); }
+.actionVector { filter:drop-shadow(0 1px 3px #0c1110); stroke-dasharray:12 7; animation:vector-flow .75s linear infinite; }
+@keyframes vector-flow { to { stroke-dashoffset:-19; } }
+.bidShade { position:fixed; z-index:120; inset:0; display:grid; place-items:center; padding:18px; background:#050806c9; backdrop-filter:blur(8px); }
+.biddingModal { width:min(620px,96vw); max-height:90vh; overflow:auto; padding:21px; border:1px solid #c8a85c99; border-radius:12px; color:#eee6d5; background:radial-gradient(ellipse at 50% 0,#343024,#171a17 68%); box-shadow:0 24px 80px #000c,0 0 32px #d7b55722; }
+.biddingModal>header,.biddingModal>footer { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.biddingModal>header { padding-bottom:12px; border-bottom:1px solid #d0ae5b44; }
+.biddingModal>header small { color:#bda25f; font-size:9px; letter-spacing:.16em; }
+.biddingModal h2 { margin:3px 0 0; color:#ead69d; font:700 23px "Frank Ruhl Libre",Georgia,serif; }
+.biddingModal>header button { color:#e4d9c0; background:none; border:0; }
+.bidContext { display:flex; gap:12px; align-items:flex-start; margin:18px 0 12px; padding:12px; border:1px solid #b49a5e44; border-radius:8px; background:#ffffff08; }
+.bidContext>svg { color:#dbbd70; flex:none; }
+.bidContext p { margin:4px 0; color:#c9c2b0; font-size:12px; }
+.bidContext small { color:#ada58e; line-height:1.4; }
+.bidPower { display:flex; justify-content:space-between; padding:9px 2px; color:#d4c493; }
+.bidPower span { display:flex; align-items:center; gap:7px; }
+.bidPower strong { color:#ffe3a2; font-size:22px; }
+.bidSlider { display:flex; justify-content:center; align-items:center; gap:18px; margin:10px 0; }
+.bidSlider button { display:grid; place-items:center; width:42px; height:42px; border:1px solid #927e4a; border-radius:50%; color:#f1d895; background:#29291f; }
+.bidSlider output { min-width:72px; text-align:center; color:#ffe8ac; font-size:34px; font-weight:700; }
+.biddingModal input[type=range] { width:100%; accent-color:#d7b45f; }
+.bidQuick { display:flex; justify-content:center; gap:8px; margin:9px 0 20px; }
+.bidQuick button,.biddingModal footer button { min-height:34px; padding:7px 11px; border:1px solid #62583b; border-radius:5px; color:#e6d8b7; background:#28291f; }
+.biddingModal button.gold { display:inline-flex; align-items:center; gap:6px; color:#1f1a10; background:#d1b36d; }
+.biddingModal footer { padding-top:11px; border-top:1px solid #ffffff16; }
+.biddingModal footer>span { color:#a9a28e; font-size:11px; }
+.bidReveal h3 { color:#efdda9; font:700 18px "Frank Ruhl Libre",serif; }
+.bidRevealTrack { display:grid; grid-template-columns:1fr repeat(6,minmax(52px,auto)); align-items:center; gap:5px; padding:8px 0; border-bottom:1px solid #ffffff12; }
+.bidRevealTrack>b { color:#d8c89e; font-size:11px; }
+.bidRevealTrack span { display:flex; align-items:center; gap:3px; color:#c8c2b1; font-size:9px; }
+.bidRevealTrack span strong { color:#ffe2a0; }
+.tiePicker { margin:14px 0; padding:10px; border:1px solid #d4ae5c88; border-radius:7px; background:#c39e3510; }
+.tiePicker>b { color:#f3d68c; font-size:12px; }
+.tiePicker>div { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.tiePicker label { width:100%; color:#d5c9a6; font-size:11px; }
+.tiePicker span { display:flex; align-items:center; gap:4px; padding:3px 5px; border-radius:4px; background:#ffffff0a; font-size:10px; }
+.tiePicker button { width:22px; height:22px; border:1px solid #61563c; border-radius:3px; color:#e4d09c; background:#25251e; }
+.tiePicker button:disabled { opacity:.35; }
+@media(max-width:1100px) {
+  .sideHudDesktop { display:none; }
+  .sideHudToggles { position:fixed; z-index:35; top:57px; inset-inline-start:8px; display:flex; gap:5px; }
+  .sideHudToggles button { display:flex; align-items:center; gap:4px; padding:6px 8px; border:1px solid #bda35b66; border-radius:5px; color:#e2d2a4; background:#171a17db; font-size:10px; backdrop-filter:blur(8px); }
+  .sideHudMobileShade { position:fixed; z-index:100; inset:48px 0 0; display:block; background:#0009; }
+  .sideHudMobileShade>div { position:absolute; inset-block:10px; inset-inline-start:8px; width:min(300px,86vw); }
+  .sideHudMobileShade .sideHud { position:relative; inset:auto; width:100%; height:100%; }
+  .sideHudMobileShade .sideHudClose { display:block; }
+  .turnControls { width:min(760px,calc(100vw - 24px)); min-width:0; }
+  .phaseStepper { gap:0; margin-inline:4px; }
+  .phaseStepper span { padding:3px; font-size:8px; }
+}
+@media(max-width:760px) {
+  .phaseStepper { display:none; }
+  .turnControls { bottom:8px; max-height:32vh; width:calc(100vw - 12px); padding:6px!important; }
+  .turnControls .turnActions { max-width:100%; }
+  .turnControls.revealModal { top:50%; width:94vw; min-width:0; max-height:84vh; }
+  .sideHudToggles { top:54px; }
+  .sideHudToggles button { padding:5px 6px; font-size:9px; }
+  .bidRevealTrack { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .bidRevealTrack>b { grid-column:1/-1; }
+}
+@media(max-width:430px) {
+  .gameViewport { inset-block-start:46px!important; }
+  .slimTopBar { height:46px; min-height:46px; }
+  .sideHudToggles { top:51px; }
+  .gameViewport .mapPanel>.actionBanner { max-width:75vw; }
+  .biddingModal { padding:15px; }
+  .bidQuick { gap:5px; }
+}

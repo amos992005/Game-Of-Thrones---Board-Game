@@ -124,6 +124,7 @@ export function resolveWesteros(
     choices?: Record<string, string>;
     bids?: Partial<Record<HouseId, number>>;
     clashBids?: Partial<Record<Track, Partial<Record<HouseId, number>>>>;
+    tieOrders?: Partial<Record<Track, HouseId[]>>;
   } = {},
 ): GameState {
   if (g.phase !== "westeros") throw new Error("Westeros phase is not active");
@@ -175,7 +176,7 @@ export function resolveWesteros(
         card === "dark-wings-dark-words" && choices[card] === "clash-of-kings",
     );
   if (clash && !options.clashBids && !options.bids) return next;
-  if (clash) next = resolveClash(next, options.clashBids ?? options.bids!);
+  if (clash) next = resolveClash(next, options.clashBids ?? options.bids!, options.tieOrders);
   const restrictions = new Set<OrderId>();
   for (const { card } of revealed) {
     const bannedKind: Record<string, string> = {
@@ -292,12 +293,13 @@ export function collectCrowns(g: GameState): GameState {
   return { ...g, houses };
 }
 
-/** Simultaneous bids break ties by the current Iron Throne order; bids return after each track. */
+/** Simultaneous bids break ties by a selected tie order, defaulting to the current Iron Throne order. */
 export function resolveClash(
   g: GameState,
   bids:
     | Partial<Record<HouseId, number>>
     | Partial<Record<Track, Partial<Record<HouseId, number>>>>,
+  tieOrders?: Partial<Record<Track, HouseId[]>>,
 ): GameState {
   const tracks = { ...g.tracks },
     houses = { ...g.houses },
@@ -319,10 +321,11 @@ export function resolveClash(
       paid[house] = bid;
       houses[house] = { ...houses[house], power: houses[house].power - bid };
     }
+    const tieOrder = tieOrders?.[track] ?? ironThroneOrder;
     tracks[track] = [...allHouses].sort(
       (a, b) =>
         (paid[b] ?? 0) - (paid[a] ?? 0) ||
-        ironThroneOrder.indexOf(a) - ironThroneOrder.indexOf(b),
+        tieOrder.indexOf(a) - tieOrder.indexOf(b),
     );
   }
   return { ...g, houses, tracks };
