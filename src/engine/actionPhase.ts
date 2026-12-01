@@ -5,6 +5,7 @@ import { orderSet } from "./planning";
 import { advanceActionStep, pendingOrders } from "./gameLoop";
 import { checkVictory } from "./victory";
 import { beginCombat } from "./combat";
+import { chooseMarchDestination } from "./ai";
 
 const byId = Object.fromEntries(mapData.map((r) => [r.id, r]));
 const ownerAt = (g: GameState, area: string) =>
@@ -17,14 +18,6 @@ const ownerAt = (g: GameState, area: string) =>
   g.areas[area]?.units[0]?.house ??
   g.areas[area]?.controlToken ??
   (byId[area]?.type === "land" ? byId[area].houseHome : null);
-const strength = (type: Unit) =>
-  type === "knight"
-    ? 2
-    : type === "footman"
-      ? 1
-      : type === "siege-engine"
-        ? 4
-        : 1;
 const orderKind = (g: GameState, area: string) =>
   g.orders[area] ? orderSet[g.orders[area]].kind : null;
 const withResolved = (
@@ -44,7 +37,7 @@ const withResolved = (
     resolvedPower: [],
     combatUsed: [],
   };
-  return { ...g, turn: { ...turn, [key]: [...new Set([...turn[key], area])] } };
+  return { ...g, decisionAnnouncement: undefined, turn: { ...turn, [key]: [...new Set([...turn[key], area])] } };
 };
 const after = (g: GameState) => advanceActionStep(g);
 const adjacent = (a: string, b: string) =>
@@ -460,48 +453,29 @@ export function resolveBotMarch(g: GameState, from: string): GameState {
   const house = g.orderOwners?.[from];
   if (!house || house === g.player)
     throw new Error("This is not a bot March order");
-  const troops = g.areas[from].units.filter((u) => u.house === house);
-  const modifier =
-    Number(
-      orderSet[g.orders[from]].modifier.replace("+", "").replace("−", "-"),
-    ) || 0;
-  const choices = marchDestinations(g, from)
-    .map((to) => {
-      const r = byId[to],
-        defender = ownerAt(g, to),
-        dest = g.areas[to];
-      const attack =
-        troops.reduce((n, u) => n + strength(u.type), 0) + modifier;
-      const defense =
-        dest.units
-          .filter((u) => u.house !== house)
-          .reduce((n, u) => n + strength(u.type), 0) +
-        dest.garrison +
-        dest.neutralForce;
-      const combat =
-        (!!defender && defender !== house) ||
-        dest.garrison + dest.neutralForce > 0;
-      if (combat && attack <= defense) return null;
-      const score =
-        r.type === "land"
-          ? (r.castleType === "stronghold"
-              ? 12
-              : r.castleType === "castle"
-                ? 8
-                : 0) +
-            r.supplyBarrels * 2 +
-            r.powerCrowns +
-            (combat ? 1 : 0)
-          : r.type === "sea"
-            ? 2
-            : 0;
-      return { to, score };
-    })
-    .filter((x): x is { to: string; score: number } => x !== null)
-    .sort((a, b) => b.score - a.score);
-  for (const { to } of choices)
+  const destinations = marchDestinations(g, from);
+  const preferred = chooseMarchDestination(g, house, from, destinations);
+  const choices = [preferred, ...destinations.filter((id) => id !== preferred)].filter((id): id is string => !!id);
+  const sourceRegion = byId[from];
+  const hasHeavyThreat = sourceRegion.type === "land" && sourceRegion.castleType !== "none" && sourceRegion.adjacentTo.some((id) => {
+    const enemy = ownerAt(g, id);
+    if (!enemy || enemy === house || orderKind(g, id) !== "march") return false;
+    const enemyStrength = g.areas[id].units.filter((unit) => unit.house === enemy && !unit.routed).reduce((sum, unit) => sum + (unit.type === "knight" ? 2 : 1), 0);
+    const garrisonedStrength = g.areas[from].units.filter((unit) => unit.house === house && !unit.routed).reduce((sum, unit) => sum + (unit.type === "knight" ? 2 : 1), 0) + g.areas[from].garrison;
+    return enemyStrength >= garrisonedStrength;
+  });
+  const friendly = g.areas[from].units.filter((unit) => unit.house === house && !unit.routed);
+  let selection: MarchSelection | undefined;
+  if (hasHeavyThreat && friendly.length > 1) {
+    const sent = [...friendly].sort((a, b) => (a.type === "footman" ? -1 : a.type === "knight" ? 1 : 0) - (b.type === "footman" ? -1 : b.type === "knight" ? 1 : 0))[0];
+    selection = { [sent.type]: 1 };
+  }
+  const marchingAll = !selection || friendly.length === 1;
+  const needsToken = sourceRegion.type === "land" && marchingAll && !sourceRegion.houseHome && g.areas[from].controlToken !== house;
+  const leaveToken = needsToken && g.houses[house].power > 0 && ((sourceRegion.supplyBarrels ?? 0) > 0 || sourceRegion.castleType !== "none" || (sourceRegion.powerCrowns ?? 0) > 0);
+  for (const to of choices)
     try {
-      return march(g, from, to, undefined, false);
+      return march(g, from, to, selection, leaveToken);
     } catch {
       /* try the next candidate */
     }

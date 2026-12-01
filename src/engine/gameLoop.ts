@@ -2,6 +2,7 @@ import { housesData } from "../data/housesData";
 import { mapData } from "../data/mapData";
 import type { GameState, HouseId } from "../types/game";
 import { legalOrders, orderSet, type OrderId } from "./planning";
+import { choosePlanningOrder, chooseRavenDecision } from "./ai";
 import { advanceWesterosRound } from "./westerosPhase";
 
 const houses = housesData.map((h) => h.id);
@@ -22,29 +23,8 @@ const occupiedBy = (g: GameState, house: HouseId) =>
   Object.keys(g.areas).filter((id) =>
     g.areas[id].units.some((u) => u.house === house),
   );
-const preferred: Record<HouseId, OrderId[]> = {
-  stark: ["marchStar", "support", "consolidate", "defense", "raid"],
-  lannister: ["consolidateStar", "march", "raidStar", "support", "defense"],
-  greyjoy: ["marchStar", "raidStar", "support", "consolidate", "defense"],
-  baratheon: ["defenseStar", "march", "consolidateStar", "support", "raid"],
-  tyrell: ["consolidateStar", "supportStar", "march", "defense", "raid"],
-  martell: ["raidStar", "marchStar", "consolidate", "support", "defense"],
-};
-function botChoice(g: GameState, house: HouseId, area: string): OrderId {
-  const view = { ...g, player: house };
-  const legal = legalOrders(view, area);
-  const kind = mapData.find((r) => r.id === area)?.type;
-  return (
-    preferred[house].find(
-      (id) =>
-        legal.includes(id) &&
-        (kind === "sea"
-          ? orderSet[id].kind === "march" ||
-            orderSet[id].kind === "raid" ||
-            orderSet[id].kind === "support"
-          : true),
-    ) ?? legal[0]
-  );
+function botChoice(g: GameState, house: HouseId, area: string) {
+  return choosePlanningOrder(g, house, area);
 }
 
 /** Lock the player's complete plan, fill each bot's legal printed order pool, reveal, then open the Raven step. */
@@ -65,7 +45,7 @@ export function revealOrders(g: GameState): GameState {
     }
   }
   const holder = g.tracks.kingsCourt[0];
-  return {
+  let revealed: GameState = {
     ...next,
     orders,
     phase: "raven",
@@ -85,6 +65,18 @@ export function revealOrders(g: GameState): GameState {
       combatUsed: [],
     },
   };
+  if (holder !== g.player && g.bots[holder]) {
+    const decision = chooseRavenDecision(revealed, holder);
+    const name = housesData.find((house) => house.id === holder)?.name ?? holder;
+    const hebrewHouse: Record<HouseId, string> = { stark: "סטארק", lannister: "לאניסטר", greyjoy: "גרייג'וי", baratheon: "באראתיאון", tyrell: "טיירל", martell: "מארטל" };
+    if (decision.kind === "swap") revealed = ravenSwap(revealed, decision.area, decision.replacement);
+    else if (decision.kind === "peek") revealed = ravenWildling(revealed, decision.moveToBottom).state;
+    else revealed = skipRaven(revealed);
+    const description = decision.kind === "swap" ? `swapped an order at ${decision.area}` : decision.kind === "peek" ? "inspected the top Wildling card" : "kept the revealed orders unchanged";
+    const hebrewDescription = decision.kind === "swap" ? `החליף פקודה באזור ${decision.area}` : decision.kind === "peek" ? "בדק את קלף הפראים העליון" : "השאיר את הפקודות שנחשפו ללא שינוי";
+    revealed = { ...revealed, decisionAnnouncement: { en: `${name} (Messenger Raven holder) ${description}.`, he: `בית ${hebrewHouse[holder]} (מחזיק עורב השליח) ${hebrewDescription}.` } };
+  }
+  return revealed;
 }
 
 /** Replace one Raven-holder order with a legal, unused token from that house's pool. */

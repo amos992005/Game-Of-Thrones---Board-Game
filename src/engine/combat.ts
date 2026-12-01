@@ -13,6 +13,7 @@ import type {
 import { orderSet } from "./planning";
 import { advanceActionStep } from "./gameLoop";
 import { checkVictory } from "./victory";
+import { chooseCardToDiscard, chooseCombatCard, chooseCombatSupport, chooseDisruptiveOrder, chooseDoranTrack, chooseRetreatDestination, shouldUseValyrianBlade } from "./ai";
 
 const regions = Object.fromEntries(mapData.map((r) => [r.id, r]));
 const cardById = new Map(
@@ -148,11 +149,7 @@ function stepToCards(g: GameState, b: CombatState): GameState {
   const participants = [b.attacker, b.defender];
   for (const h of participants) {
     if (h === g.player) continue;
-    const card = [...g.houses[h].hand].sort(
-      (a, c) =>
-        (cardById.get(c)?.combatStrength ?? 0) -
-        (cardById.get(a)?.combatStrength ?? 0),
-    )[0];
+    const card = chooseCombatCard(g, b, h);
     if (card) b.cards[h] = card;
   }
   const human = participants.find((h) => h === g.player);
@@ -172,16 +169,7 @@ function advanceSupport(g: GameState, b: CombatState): GameState {
     }
     if (h === g.player)
       return set(g, { ...b, supportIndex: i, step: "support" });
-    const side: CombatSide =
-      h === b.attacker
-        ? "attacker"
-        : h === b.defender
-          ? "defender"
-          : eligible.some((id) =>
-                g.areas[id].units.some((u) => u.house === b.defender),
-              )
-            ? "defender"
-            : "attacker";
+    const side: CombatSide = chooseCombatSupport(g, b, h);
     for (const id of eligible) b.supports[id] = side;
     b.supportIndex = i + 1;
   }
@@ -726,7 +714,15 @@ function advanceBlade(g: GameState, b: CombatState): GameState {
       b.abilityIndex = i;
       return set(g, b);
     }
+    const use = shouldUseValyrianBlade(g, b, h);
     b.bladeUsed[h] = true;
+    if (use) {
+      b.choices.bladeBonus = h;
+      g = { ...g, valyrianBladeExhausted: true };
+    }
+    const englishHouse = housesData.find((house) => house.id === h)?.name ?? h;
+    const hebrewHouse: Record<HouseId, string> = { stark: "סטארק", lannister: "לאניסטר", greyjoy: "גרייג'וי", baratheon: "באראתיאון", tyrell: "טיירל", martell: "מארטל" };
+    g = { ...g, decisionAnnouncement: { en: `${englishHouse} (Valyrian Steel Blade holder) ${use ? "used" : "saved"} the Blade in combat.`, he: `בית ${hebrewHouse[h]} (מחזיק להב הפלדה הוולריאנית) ${use ? "השתמש" : "שמר"} בלהב בקרב.` } };
     b.abilityIndex = i + 1;
   }
   return resolveBattle(g, b);
@@ -816,6 +812,10 @@ function autoCasualtyUnits(g: GameState, b: CombatState, h: HouseId): string {
     : b.attackers.filter((u) => u.house === h && !u.routed);
   return units
     .filter((u) => u.type !== "siege-engine")
+    .sort((a, c) => {
+      const value = (type: Unit) => type === "footman" ? 0 : type === "ship" ? 1 : type === "knight" ? 2 : 3;
+      return value(a.type) - value(c.type);
+    })
     .slice(0, b.casualties[h] ?? 0)
     .map((u) => `${u.type}:${u.house}`)
     .join(",");
@@ -1430,28 +1430,12 @@ export function autoResolveCombat(g: GameState): GameState {
         (id) => owner(next, id) === h && supportCan(next, b, id),
       );
       if (h === next.player && eligible.length) break;
-      const side: CombatSide =
-        h === b.attacker
-          ? "attacker"
-          : h === b.defender
-            ? "defender"
-            : eligible.some((id) =>
-                  next.areas[id].units.some((u) => u.house === b.defender),
-                )
-              ? "defender"
-              : eligible.length
-                ? "attacker"
-                : "none";
+      const side: CombatSide = eligible.length ? chooseCombatSupport(next, b, h) : "none";
       next = chooseSupport(next, h, side);
     } else if (b.step === "cards") {
       const h = b.pendingCard;
       if (!h || h === next.player) break;
-      const hand = next.houses[h].hand;
-      const card = [...hand].sort(
-        (a, c) =>
-          (cardById.get(c)?.combatStrength ?? 0) -
-          (cardById.get(a)?.combatStrength ?? 0),
-      )[0];
+      const card = chooseCombatCard(next, b, h);
       if (!card) break;
       next = chooseHouseCard(next, h, card);
       if (
@@ -1460,13 +1444,8 @@ export function autoResolveCombat(g: GameState): GameState {
         next.combat.pendingCard !== next.player
       ) {
         const defender = next.combat.pendingCard;
-        const replacement = next.houses[defender].hand
-          .filter((id) => id !== next.combat?.choices.cancelCard)
-          .sort(
-            (a, c) =>
-              (cardById.get(c)?.combatStrength ?? 0) -
-              (cardById.get(a)?.combatStrength ?? 0),
-          )[0];
+        const replacementState = { ...next, houses: { ...next.houses, [defender]: { ...next.houses[defender], hand: next.houses[defender].hand.filter((id) => id !== next.combat?.choices.cancelCard) } } };
+        const replacement = chooseCombatCard(replacementState, next.combat, defender);
         if (replacement) next = answerCombatChoice(next, defender, replacement);
       }
     } else if (b.step === "abilities") {
@@ -1479,14 +1458,13 @@ export function autoResolveCombat(g: GameState): GameState {
       }
       const ability = active.split(":")[0];
       let choice = "decline";
-      if (ability === "doran-martell") choice = "ironThrone";
-      else if (ability === "queen-of-thorns")
-        choice =
-          mapData
-            .find((r) => r.id === b.area)
-            ?.adjacentTo.find(
-              (id) => id !== b.from && owner(next, id) !== h && next.orders[id],
-            ) ?? "decline";
+      if (ability === "doran-martell") {
+        const opponent = h === b.attacker ? b.defender : b.attacker;
+        if (opponent) choice = chooseDoranTrack(next, opponent);
+      } else if (ability === "queen-of-thorns") {
+        const targets = (mapData.find((region) => region.id === b.area)?.adjacentTo ?? []).filter((id) => id !== b.from && owner(next, id) !== h && next.orders[id]);
+        choice = chooseDisruptiveOrder(next, targets) ?? "decline";
+      }
       else if (ability === "mace-tyrell") {
         const target = h === b.attacker ? b.defender : b.attacker;
         const at = [b.from, b.area].find(
@@ -1506,7 +1484,7 @@ export function autoResolveCombat(g: GameState): GameState {
         continue;
       }
       if (h === next.player) break;
-      next = useValyrianBlade(next, h, false);
+      next = useValyrianBlade(next, h, shouldUseValyrianBlade(next, b, h));
     } else if (b.step === "casualties") {
       const h = b.winner === b.attacker ? b.defender : b.attacker;
       if (!h || h === next.player) break;
@@ -1517,12 +1495,9 @@ export function autoResolveCombat(g: GameState): GameState {
       const effect = b.choices.postEffect;
       let choice = "decline";
       if (effect === "cersei")
-        choice =
-          (JSON.parse(b.choices.postTargets ?? "[]") as string[])[0] ??
-          "decline";
+        choice = chooseDisruptiveOrder(next, JSON.parse(b.choices.postTargets ?? "[]") as string[]) ?? "decline";
       if (effect === "patchface")
-        choice =
-          next.houses[b.choices.postVictim as HouseId]?.hand[0] ?? "decline";
+        choice = chooseCardToDiscard(next, b.choices.postVictim as HouseId) ?? "decline";
       if (effect === "renly")
         choice =
           (JSON.parse(b.choices.postTargets ?? "[]") as string[])[0] ??
@@ -1532,7 +1507,7 @@ export function autoResolveCombat(g: GameState): GameState {
       const chooser = b.retreatChooser ?? b.defender!;
       if (chooser === next.player) break;
       const retreatingHouse = b.retreatingHouse ?? b.defender!;
-      const to = retreatOptions(next, b, retreatingHouse)[0];
+      const to = chooseRetreatDestination(next, retreatingHouse, retreatOptions(next, b, retreatingHouse));
       b.retreatTo = to;
       b.retreatingHouse = retreatingHouse;
       b.retreatLosses = to
@@ -1547,6 +1522,7 @@ export function autoResolveCombat(g: GameState): GameState {
       if (h === next.player) break;
       const losses = b.retreatLosses ?? 0;
       const units = retreatingUnits(next, b, h)
+        .sort((a, c) => (a.type === "footman" ? 0 : a.type === "ship" ? 1 : a.type === "knight" ? 2 : 3) - (c.type === "footman" ? 0 : c.type === "ship" ? 1 : c.type === "knight" ? 2 : 3))
         .slice(0, losses)
         .map((u) => `${u.type}:${h}`);
       next = applyRetreatCasualties(next, b, h, units);

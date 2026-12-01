@@ -106,7 +106,9 @@ export function Setup({ apply }: { apply: (g: GameState) => void }) {
                     : (["honor", "balanced", "opportunist", "random"] as const)
                   ).map((v) => (
                     <option key={v} value={v}>
-                      {w(v)}
+                      {k === "difficulty"
+                        ? v === "easy" ? t("Squire · Easy", "שוליית מלומד · קלה") : v === "medium" ? t("Lord Commander · Medium", "לורד המפקד · בינונית") : t("Hand of the King · Hard", "יד המלך · קשה")
+                        : w(v)}
                     </option>
                   ))}
                 </select>

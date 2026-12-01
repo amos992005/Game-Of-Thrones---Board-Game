@@ -20,6 +20,7 @@ import type { GameState, HouseId } from "../src/types/game";
 
 function planned() {
   let g = createGame("stark", {}, 77);
+  g = { ...g, tracks: { ...g.tracks, kingsCourt: ["stark", ...g.tracks.kingsCourt.filter((house) => house !== "stark")] } };
   for (const area of occupied(g))
     g = placeOrder(g, area, legalOrders(g, area)[0]);
   return g;
@@ -145,7 +146,8 @@ test("Clash bids independently rank tracks, break ties by Iron Throne, and spend
 });
 
 test("Westeros reveal enforces choices, applies order bans, and returns to planning", () => {
-  const g = advanceWesterosRound(createGame());
+  const round = advanceWesterosRound(createGame());
+  const g = { ...round, tracks: { ...round.tracks, fiefdoms: ["stark", ...round.tracks.fiefdoms.filter((house) => house !== "stark")] } };
   assert.equal(g.phase, "westeros");
   const putToSword: GameState = {
     ...g,

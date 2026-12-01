@@ -68,12 +68,15 @@ export function ActionBanner({
   cue,
   speed,
   onSpeedChange,
+  announcement,
 }: {
   cue: ActionCue | null;
   speed: ActionSpeed;
   onSpeedChange: (speed: ActionSpeed) => void;
+  announcement?: { en: string; he: string };
 }) {
   const { t, l, w } = useText();
+  if (announcement) return <div className="actionBanner" role="status" aria-live="polite"><span className="actionBannerCopy"><strong>{t(announcement.en, announcement.he)}</strong><small>{t("Bot decision", "החלטת בוט")}</small></span></div>;
   if (!cue) return null;
   const from = area(cue.from, l), to = cue.to ? area(cue.to, l) : "";
   const title = cue.kind === "march"

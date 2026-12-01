@@ -107,6 +107,7 @@ export interface GameState {
   revealed?: { deck: "I" | "II" | "III"; card: string }[];
   restrictions?: OrderId[];
   wildlingCard?: string;
+  decisionAnnouncement?: { en: string; he: string };
   wildlingThreat: number;
   tracks: Record<Track, HouseId[]>;
   areas: Record<

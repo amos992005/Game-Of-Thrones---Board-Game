@@ -20,6 +20,7 @@ import {
   resolveBotMarch,
 } from "../engine/actionPhase";
 import { resolveWesteros } from "../engine/westerosPhase";
+import { chooseClashBids, choosePowerDecision, chooseRaidTarget, chooseWesterosChoice, chooseWildlingBid, eventDecisionMaker } from "../engine/ai";
 import { westerosDecks, wildlings } from "../data/westerosData";
 import { areaName } from "../i18n";
 import { territory, useText } from "./shared";
@@ -223,11 +224,8 @@ export function TurnControls({
     const [from] = entry,
       actor = g.orderOwners?.[from];
     if (actor !== g.player) {
-      const target = raidTargets(g, from).find(
-        (id) =>
-          g.orders[id] &&
-          ["consolidate", "consolidateStar"].includes(g.orders[id]),
-      );
+      const targets = raidTargets(g, from);
+      const target = actor ? chooseRaidTarget(g, actor, targets) : targets[0];
       return box(
         t("RAIDS", "פשיטות"),
         t(
@@ -410,7 +408,15 @@ export function TurnControls({
           `${area(from)} resolves for a bot.`,
           `${area(from)} נפתר/ת עבור בוט.`,
         ),
-        <button onClick={() => update(resolvePower(g, from))}>
+        <button onClick={() => {
+          if (!actor) return;
+          const decision = choosePowerDecision(g, actor, from);
+          try {
+            update(resolvePower(g, from, decision.choice, decision.choice === "muster" ? decision.unit : undefined, decision.choice === "muster" ? decision.count : 1, decision.choice === "muster" ? decision.destination : undefined));
+          } catch {
+            update(resolvePower(g, from));
+          }
+        }}>
           {t("Resolve bot order", "פתרו פקודת בוט")}
         </button>,
       );
@@ -454,13 +460,16 @@ export function TurnControls({
   }
   if (g.phase === "westeros") {
     const revealed = g.revealed ?? [];
-    const prompts = revealed.filter(
-      ({ card }) =>
-        card === "a-throne-of-blades" ||
-        card === "dark-wings-dark-words" ||
-        card === "put-to-the-sword",
-    );
-    const needsClash = revealed.some(({ card }) => card === "clash-of-kings");
+    const prompts = revealed.filter(({ card }) => eventDecisionMaker(g, card) === g.player);
+    const botDecisionCards = revealed.filter(({ card }) => {
+      const holder = eventDecisionMaker(g, card);
+      return !!holder && holder !== g.player;
+    });
+    const needsClash = revealed.some(({ card }) => {
+      if (card === "clash-of-kings" || eventChoices[card] === "clash-of-kings") return true;
+      const holder = card === "dark-wings-dark-words" ? eventDecisionMaker(g, card) : undefined;
+      return !!holder && holder !== g.player && chooseWesterosChoice(g, holder, card) === "clash-of-kings";
+    });
     const needsAttack =
       revealed.some(({ card }) => card === "wildlings-attack") ||
       g.wildlingThreat >= 12;
@@ -485,6 +494,23 @@ export function TurnControls({
             </article>
           ))}
         </div>
+        {botDecisionCards.map(({ card }) => {
+          const holder = eventDecisionMaker(g, card)!;
+          const selected = chooseWesterosChoice(g, holder, card);
+          const description: Record<string, [string, string]> = {
+            supply: ["Supply", "אספקה"], mustering: ["Mustering", "גיוס"], none: ["no additional effect", "ללא השפעה נוספת"],
+            "clash-of-kings": ["Clash of Kings", "עימות המלכים"], "game-of-thrones": ["Game of Thrones", "משחקי הכס"],
+            "no-defense": ["no Defense orders this round", "אסור להניח פקודות הגנה בסיבוב זה"],
+            "no-march-plus-one": ["no +1 March orders this round", "אסור להניח פקודות צעדה ‎+1 בסיבוב זה"],
+          };
+          const titleByCard: Record<string, [string, string]> = {
+            "a-throne-of-blades": ["Iron Throne", "כס הברזל"],
+            "dark-wings-dark-words": ["Messenger Raven", "עורב השליח"],
+            "put-to-the-sword": ["Valyrian Steel Blade", "להב הפלדה הוולריאנית"],
+          };
+          return <p className="botDecisionNotice" key={card} role="status">{t(`House ${w(holder)} (holder of the ${titleByCard[card][0]}) chooses ${title(card)}: ${description[selected]?.[0] ?? selected}.`, `בית ${w(holder)} (מחזיק ${titleByCard[card][1]}) בוחר בקלף '${title(card)}': ${description[selected]?.[1] ?? selected}.`)}</p>;
+        })}
+        {needsAttack && <p className="botDecisionNotice" role="status">{t("Each bot bids strategically; any Wildling penalty or reward is applied automatically by the affected House's AI.", "כל בוט מציע כוח לפי הערכתו; עונש או פרס של הפראים נבחר ומוחל אוטומטית על ידי הבינה של הבית המושפע.")}</p>}
         {prompts.map(({ card }) => (
           <label className="inlinePick" key={card}>
             {title(card)}
@@ -523,7 +549,8 @@ export function TurnControls({
                 Partial<Record<HouseId, number>>
               >
             > = {};
-            if (needsClash)
+            if (needsClash) {
+              const botBids = Object.fromEntries((Object.keys(g.bots) as HouseId[]).map((house) => [house, chooseClashBids(g, house)]));
               for (const track of [
                 "ironThrone",
                 "fiefdoms",
@@ -543,9 +570,10 @@ export function TurnControls({
                   ),
                 };
                 for (const house of Object.keys(g.bots) as HouseId[])
-                  one[house] = Math.min(1, g.houses[house].power);
+                  one[house] = Math.min(g.houses[house].power, botBids[house]?.[track] ?? 0);
                 clashBids[track] = one;
               }
+            }
             if (needsAttack) {
               const raw = window.prompt(
                 t(
@@ -559,7 +587,7 @@ export function TurnControls({
                 Math.min(g.houses[g.player].power, Number(raw) || 0),
               );
               for (const house of Object.keys(g.bots) as HouseId[])
-                bids[house] = Math.min(1, g.houses[house].power);
+                bids[house] = chooseWildlingBid(g, house);
             }
             update(
               resolveWesteros(g, { choices: eventChoices, bids, clashBids }),

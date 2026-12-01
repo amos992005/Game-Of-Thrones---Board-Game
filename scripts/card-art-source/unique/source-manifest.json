@@ -40,68 +40,82 @@
     "path": "scripts/card-art-source/unique/characters/ser-jaime-lannister.jpg"
   },
   "characters/the-hound": {
-    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
-    "path": "scripts/card-art-source/unique/characters/the-hound.jpg"
+    "source": "Individually AI-generated original character oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/characters/the-hound.jpg",
+    "sha256": "3f958d363676e0ffd45d53152e773978e6e70602d569d1fe35b2d570bf19f541"
   },
   "characters/tyrion-lannister": {
     "source": "Shared master fallback (house-lannister.jpg)",
     "path": "scripts/card-art-source/house-lannister.jpg"
   },
   "characters/ser-kevan-lannister": {
-    "source": "Shared master fallback (house-lannister.jpg)",
-    "path": "scripts/card-art-source/house-lannister.jpg"
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/ser-kevan-lannister.jpg",
+    "sha256": "c1e137721e794b444ae6182e25f6d7930d04ce37da8012f47c849f12ab3434da"
   },
   "characters/cersei-lannister": {
-    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
-    "path": "scripts/card-art-source/unique/characters/cersei-lannister.jpg"
+    "source": "Individually AI-generated original character oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/characters/cersei-lannister.jpg",
+    "sha256": "3fe7d1c907f5509b6bc11ab0f51c9e004e16612f9cd8a0730613d6ab7c828d4a"
   },
   "characters/stannis-baratheon": {
-    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
-    "path": "scripts/card-art-source/unique/characters/stannis-baratheon.jpg"
+    "source": "Individually AI-generated original character oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/characters/stannis-baratheon.jpg",
+    "sha256": "5db7df9bb39b291bcbd9a716a827252deee78a06535d48e056e7d4b69cbb5f09"
   },
   "characters/renly-baratheon": {
-    "source": "Shared master fallback (house-baratheon.jpg)",
-    "path": "scripts/card-art-source/house-baratheon.jpg"
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/renly-baratheon.jpg",
+    "sha256": "8332040ba38e9f347c3ae4c47324d6ec47840a6ca14b748f8198facb2b64c7fa"
   },
   "characters/ser-davos-seaworth": {
-    "source": "Shared master fallback (house-baratheon.jpg)",
-    "path": "scripts/card-art-source/house-baratheon.jpg"
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/ser-davos-seaworth.jpg",
+    "sha256": "68d8d53779c07b9e729e936510b20509aa8e7fadba2eee2ecf6852f539a7ea08"
   },
   "characters/brienne-of-tarth": {
-    "source": "Shared master fallback (house-baratheon.jpg)",
-    "path": "scripts/card-art-source/house-baratheon.jpg"
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/brienne-of-tarth.jpg",
+    "sha256": "f60663f0a783baaf0738c5504ea9b4fcd8166deb94869bdbab46c1c578a20489"
   },
   "characters/melisandre": {
-    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
-    "path": "scripts/card-art-source/unique/characters/melisandre.jpg"
+    "source": "Individually AI-generated original character oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/characters/melisandre.jpg",
+    "sha256": "ac4439d99d1414fc9d5917f2284cc515ff353cd91a0c11d9d7dce334b2746769"
   },
   "characters/salladhor-saan": {
-    "source": "Shared master fallback (house-baratheon.jpg)",
-    "path": "scripts/card-art-source/house-baratheon.jpg"
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/salladhor-saan.jpg",
+    "sha256": "d8bfc8e45c9bb441bd171f268e935cf9dabd4504ea4a429e9a490fcae309f021"
   },
   "characters/patchface": {
-    "source": "Shared master fallback (house-baratheon.jpg)",
-    "path": "scripts/card-art-source/house-baratheon.jpg"
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/patchface.jpg",
+    "sha256": "3d3f059acca339ebbc9d27dc89b490dfefdb87cd2060cf5ebf05fc7ab9550f35"
   },
   "characters/balon-greyjoy": {
-    "source": "Shared master fallback (house-greyjoy.jpg)",
-    "path": "scripts/card-art-source/house-greyjoy.jpg"
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/balon-greyjoy.jpg",
+    "sha256": "d209f5444172e00a4483405710cf11ccdeac8b17547928d2bfab56dbdff6d558"
   },
   "characters/euron-crows-eye": {
-    "source": "Shared master fallback (house-greyjoy.jpg)",
-    "path": "scripts/card-art-source/house-greyjoy.jpg"
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/euron-crows-eye.jpg",
+    "sha256": "fec88c88ee2a011092c727406aa495c3e10a24896371be1e2301fc637d68b38f"
   },
   "characters/victarion-greyjoy": {
-    "source": "Shared master fallback (house-greyjoy.jpg)",
-    "path": "scripts/card-art-source/house-greyjoy.jpg"
+    "source": "Individually AI-generated original oil painting portrait (2026-11-30)",
+    "path": "scripts/card-art-source/unique/characters/victarion-greyjoy.jpg",
+    "sha256": "9d0ac8c797826f393b83b0d41ec53c50985e06bca2dce12d91b1b73cdacb07c4"
   },
   "characters/theon-greyjoy": {
     "source": "Shared master fallback (house-greyjoy.jpg)",
     "path": "scripts/card-art-source/house-greyjoy.jpg"
   },
   "characters/asha-greyjoy": {
-    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
-    "path": "scripts/card-art-source/unique/characters/asha-greyjoy.jpg"
+    "source": "Individually AI-generated original character oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/characters/asha-greyjoy.jpg",
+    "sha256": "be356bde657609a646ad00d1a024de5dfd0c62a1216e2c9b3d65fcd58935a6b6"
   },
   "characters/dagmar-cleftjaw": {
     "source": "Shared master fallback (house-greyjoy.jpg)",
@@ -140,8 +154,9 @@
     "path": "scripts/card-art-source/house-tyrell.jpg"
   },
   "characters/the-red-viper": {
-    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
-    "path": "scripts/card-art-source/unique/characters/the-red-viper.jpg"
+    "source": "Individually AI-generated original character oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/characters/the-red-viper.jpg",
+    "sha256": "d463a9ebad1754fe07100206a0312de24d96407b84c777fc2e9faa51d393f50f"
   },
   "characters/areo-hotah": {
     "source": "Shared master fallback (house-martell.jpg)",
@@ -168,8 +183,9 @@
     "path": "scripts/card-art-source/house-martell.jpg"
   },
   "events/supply": {
-    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
-    "path": "scripts/card-art-source/unique/events/supply.jpg"
+    "source": "Individually AI-generated original event-scene oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/events/supply.jpg",
+    "sha256": "56d52b872715cf9f47d36123fb525b99076181ec4e40ca21902fd9234ec78647"
   },
   "events/mustering": {
     "source": "Shared master fallback (westeros-planning.jpg)",
@@ -196,8 +212,9 @@
     "path": "scripts/card-art-source/westeros-politics.jpg"
   },
   "events/dark-wings-dark-words": {
-    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
-    "path": "scripts/card-art-source/unique/events/dark-wings-dark-words.jpg"
+    "source": "Individually AI-generated original event-scene oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/events/dark-wings-dark-words.jpg",
+    "sha256": "23b46a304843aa90d31cf2512899646a4aae0bbb8f19864f2be7af213bafe59c"
   },
   "events/wildlings-attack": {
     "source": "Shared master fallback (westeros-war.jpg)",
@@ -208,8 +225,9 @@
     "path": "scripts/card-art-source/westeros-war.jpg"
   },
   "events/sea-of-storms": {
-    "source": "Existing per-card generated artwork (API unavailable or no candidate)",
-    "path": "scripts/card-art-source/unique/events/sea-of-storms.jpg"
+    "source": "Individually AI-generated original event-scene oil painting (prior turn)",
+    "path": "scripts/card-art-source/unique/events/sea-of-storms.jpg",
+    "sha256": "166a8088c35eb44dd2dcbb680f7c636477a53f42c92671bce78e842af28bd282"
   },
   "events/rains-of-autumn": {
     "source": "Shared master fallback (westeros-war.jpg)",

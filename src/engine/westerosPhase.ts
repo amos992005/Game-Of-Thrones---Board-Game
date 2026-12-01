@@ -6,6 +6,7 @@ import { orderIds, orderSet, type OrderId } from "./planning";
 import { musterUnits } from "./actionPhase";
 import { startPlanning } from "./gameLoop";
 import { finishRoundTen } from "./victory";
+import { choosePowerDecision, chooseWesterosChoice, eventDecisionMaker } from "./ai";
 
 const allHouses = housesData.map((h) => h.id);
 const eventById = new Map(
@@ -70,6 +71,7 @@ function take(deck: "I" | "II" | "III", g: GameState) {
 export function advanceWesterosRound(g: GameState): GameState {
   const cleaned: GameState = {
     ...g,
+    decisionAnnouncement: undefined,
     valyrianBladeExhausted: false,
     areas: Object.fromEntries(
       Object.entries(g.areas).map(([id, area]) => [
@@ -125,20 +127,34 @@ export function resolveWesteros(
   } = {},
 ): GameState {
   if (g.phase !== "westeros") throw new Error("Westeros phase is not active");
-  const revealed = g.revealed ?? [],
-    choices = options.choices ?? {};
-  if (
-    revealed.some(
-      ({ card }) =>
-        [
-          "a-throne-of-blades",
-          "dark-wings-dark-words",
-          "put-to-the-sword",
-        ].includes(card) && !choices[card],
-    )
-  )
-    return g;
-  let next = g;
+  const revealed = g.revealed ?? [];
+  const choices = { ...(options.choices ?? {}) };
+  let decisionAnnouncement: GameState["decisionAnnouncement"];
+  for (const { card } of revealed) {
+    const holder = eventDecisionMaker(g, card);
+    if (!holder) continue;
+    if (holder !== g.player && g.bots[holder]) choices[card] = chooseWesterosChoice(g, holder, card);
+    else if (!choices[card]) return g;
+    if (!choices[card]) return g;
+    if (holder === g.player) continue;
+    const choice = choices[card];
+    choices[card] = choice;
+    const houseName = housesData.find((house) => house.id === holder)?.name ?? holder;
+    const hebrewHouse: Record<HouseId, string> = { stark: "סטארק", lannister: "לאניסטר", greyjoy: "גרייג'וי", baratheon: "באראתיאון", tyrell: "טיירל", martell: "מארטל" };
+    const choiceLabels: Record<string, { en: string; he: string }> = {
+      supply: { en: "Supply", he: "אספקה" }, mustering: { en: "Mustering", he: "גיוס" }, none: { en: "no additional effect", he: "ללא השפעה נוספת" },
+      "clash-of-kings": { en: "Clash of Kings", he: "עימות המלכים" }, "game-of-thrones": { en: "Game of Thrones", he: "משחקי הכס" },
+      "no-defense": { en: "no Defense orders this round", he: "אסור להניח פקודות הגנה בסיבוב זה" },
+      "no-march-plus-one": { en: "no +1 March orders this round", he: "אסור להניח פקודות צעדה ‎+1 בסיבוב זה" },
+    };
+    const eventTitle = eventById.get(card)?.title;
+    const selected = choiceLabels[choice] ?? choiceLabels.none;
+    decisionAnnouncement = {
+      en: `${houseName} (holder of the ${card === "a-throne-of-blades" ? "Iron Throne" : card === "dark-wings-dark-words" ? "Messenger Raven" : "Valyrian Steel Blade"}) chose ${eventTitle?.en ?? card}: ${selected.en}.`,
+      he: `בית ${hebrewHouse[holder]} (מחזיק ${card === "a-throne-of-blades" ? "כס הברזל" : card === "dark-wings-dark-words" ? "עורב השליח" : "להב הפלדה הוולריאנית"}) בחר בקלף '${eventTitle?.he ?? card}': ${selected.he}.`,
+    };
+  }
+  let next: GameState = { ...g, decisionAnnouncement: decisionAnnouncement ?? g.decisionAnnouncement };
   const supply =
     revealed.some(({ card }) => card === "supply") ||
     revealed.some(
@@ -384,6 +400,14 @@ export function resolveWildlingAttack(
           amount.get(house) ?? 0,
         );
   }
+  const affected = won ? highest : lowest;
+  const affectedName = housesData.find((house) => house.id === affected)?.name ?? affected;
+  const affectedHebrew: Record<HouseId, string> = { stark: "סטארק", lannister: "לאניסטר", greyjoy: "גרייג'וי", baratheon: "באראתיאון", tyrell: "טיירל", martell: "מארטל" };
+  const outcomeTitle = card.title;
+  next = { ...next, decisionAnnouncement: {
+    en: `${affectedName} is the ${won ? "highest bidder and receives" : "lowest bidder and suffers"} the ${outcomeTitle.en} Wildling outcome automatically.`,
+    he: `בית ${affectedHebrew[affected]} ${won ? "הוא המציע הגבוה ומקבל" : "הוא המציע הנמוך וסופג"} את תוצאת קלף הפראים '${outcomeTitle.he}' אוטומטית.`,
+  } };
   return next;
 }
 function applyWildlingOutcome(
@@ -407,15 +431,22 @@ function applyWildlingOutcome(
         mapData.some(
           (r) => r.id === id && r.type === "land" && r.castleType !== "none",
         ),
-    );
+    ).sort(([a], [b]) => {
+      const value = (id: string) => {
+        const region = mapData.find((r) => r.id === id);
+        return (region?.type === "land" && region.castleType !== "none" ? 4 : 0) + (region?.type === "land" ? (region.supplyBarrels ?? 0) * 1.2 + (region.powerCrowns ?? 0) * 0.4 : 0) + (areas[id].controlToken === house ? 1 : 0);
+      };
+      return value(a) - value(b);
+    });
     for (const [id, area] of locations) {
       if (!remaining) break;
       const units = [...area.units];
-      for (let i = units.length - 1; i >= 0 && remaining > 0; i--)
-        if (units[i].house === house) {
-          units.splice(i, 1);
-          remaining--;
-        }
+      const unitCost = (unit: Unit) => unit === "footman" ? 0 : unit === "ship" ? 1 : unit === "siege-engine" ? 1.5 : 2;
+      const candidates = units.map((unit, index) => ({ unit, index })).filter(({ unit }) => unit.house === house).sort((a, b) => unitCost(a.unit.type) - unitCost(b.unit.type));
+      for (const { index } of candidates.slice(0, remaining).sort((a, b) => b.index - a.index)) {
+        units.splice(index, 1);
+        remaining--;
+      }
       areas[id] = { ...area, units };
     }
     if (remaining)
@@ -595,28 +626,15 @@ export function resolveMustering(g: GameState): GameState {
     for (const site of sites) {
       let points = site.castleType === "stronghold" ? 2 : 1;
       while (points > 0) {
-        const army = next.areas[site.id].units.filter((u) => u.house === house);
-        const knights = Object.values(next.areas)
-          .flatMap((a) => a.units)
-          .filter((u) => u.house === house && u.type === "knight").length;
-        const footmen = Object.values(next.areas)
-          .flatMap((a) => a.units)
-          .filter((u) => u.house === house && u.type === "footman").length;
-        const pick: Unit =
-          army.some((u) => u.type === "footman") && knights < 5
-            ? "knight"
-            : footmen < 10
-              ? "footman"
-              : "ship";
-        const cost =
-          pick === "footman" ||
-          pick === "ship" ||
-          (pick === "knight" && army.some((u) => u.type === "footman"))
-            ? 1
-            : 2;
+        const aiView = { ...next, orders: { ...next.orders, [site.id]: "consolidateStar" as const } };
+        const decision = choosePowerDecision(aiView, house, site.id);
+        if (decision.choice !== "muster") break;
+        const localFootmen = next.areas[site.id].units.filter((unit) => unit.house === house && unit.type === "footman").length;
+        const upgradeCount = decision.unit === "knight" ? Math.min(localFootmen, decision.count) : 0;
+        const cost = decision.unit === "siege-engine" ? decision.count * 2 : decision.unit === "knight" ? upgradeCount + (decision.count - upgradeCount) * 2 : decision.count;
         if (cost > points) break;
         try {
-          next = musterUnits(next, house, site.id, pick, 1);
+          next = musterUnits(next, house, site.id, decision.unit, decision.count, decision.destination);
           points -= cost;
         } catch {
           break;

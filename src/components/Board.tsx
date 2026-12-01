@@ -167,7 +167,7 @@ export function Board({
           {t("Details", "פרטים")} <ChevronDown size={12} />
         </button>
       </div>
-      <ActionBanner cue={action} speed={actionSpeed} onSpeedChange={onActionSpeedChange} />
+      <ActionBanner cue={action} speed={actionSpeed} onSpeedChange={onActionSpeedChange} announcement={g.decisionAnnouncement} />
       <div className="mapField" dir="ltr">
         <svg
           ref={svg}

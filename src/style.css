@@ -1975,6 +1975,13 @@ dialog:has(.cardGallery) {
   color: #b6b5a8;
   font-size: 12px;
 }
+.botDecisionNotice {
+  border-inline-start: 3px solid #d4b86f;
+  padding: 8px 11px;
+  color: #f1d991 !important;
+  background: #d8b45912;
+  line-height: 1.45;
+}
 .turnActions {
   display: flex;
   align-items: center;
