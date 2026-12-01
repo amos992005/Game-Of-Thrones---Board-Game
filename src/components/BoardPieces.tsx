@@ -1,3 +1,4 @@
+import { memo } from "react";
 import {
   Flame,
   Footprints,
@@ -103,7 +104,6 @@ export function PortPiece() {
         fill="none"
         stroke="#f6dfae"
         strokeWidth=".8"
-        opacity=".75"
       />
       <Anchor
         x="-10.5"
@@ -139,19 +139,16 @@ function UnitGlyph({
   fill,
   rim,
   rimWidth,
-  opacity,
 }: {
   type: Unit;
   fill: string;
   rim?: string;
   rimWidth?: number;
-  opacity?: number;
 }) {
   const ink = "#241d12";
   return (
     <g
       fill={fill}
-      fillOpacity={opacity}
       stroke={rim ?? fill}
       strokeWidth={rimWidth ?? 3.4}
       strokeLinejoin="round"
@@ -188,19 +185,19 @@ function UnitGlyph({
       <g fill={ink} stroke="none">
         {type === "footman" && (
           <>
-            <circle cx="9.6" cy="7" r="1.6" opacity=".55" />
-            <path d="M6.4 14.6h6.4v1.4H6.4z" opacity=".35" />
+            <circle cx="9.6" cy="7" r="1.6" />
+            <path d="M6.4 14.6h6.4v1.4H6.4z" />
           </>
         )}
         {type === "knight" && (
           <>
-            <circle cx="12.4" cy="8" r=".9" opacity=".55" />
-            <path d="M7 16.4l1.5 1.6" strokeWidth="1.1" opacity=".5" />
+            <circle cx="12.4" cy="8" r=".9" />
+            <path d="M7 16.4l1.5 1.6" strokeWidth="1.1" />
           </>
         )}
         {type === "ship" && (
           <>
-            <path d="M5.6 16.2h13l-1 1.8H6.6z" opacity=".35" />
+            <path d="M5.6 16.2h13l-1 1.8H6.6z" />
           </>
         )}
       </g>
@@ -210,7 +207,6 @@ function UnitGlyph({
 export function UnitPiece({ type, house }: { type: Unit; house: HouseId }) {
   return (
     <g className="unitPuck">
-      <ellipse cy="21" rx="19" ry="5" fill="#080a09" opacity=".42" />
       <circle r="19" fill="#262a27" stroke={bannerColors[house]} strokeWidth="4" />
       <circle r="15.5" fill="#e3d9c2" stroke="#f5ebd4" strokeWidth="1" />
       <g transform="translate(-12 -12) scale(1.12)">
@@ -327,3 +323,11 @@ export function OrderPiece({ id, back }: { id: OrderId; back?: HouseId }) {
     </svg>
   );
 }
+
+// Stable SVG symbol and token renderers avoid rebuilding piece subtrees on hover.
+export const MemoPieceDefs = memo(PieceDefs);
+export const MemoPortPiece = memo(PortPiece);
+export const MemoUnitPiece = memo(UnitPiece);
+export const MemoGarrisonSeal = memo(GarrisonSeal);
+export const MemoHouseShield = memo(HouseShield);
+export const MemoOrderPiece = memo(OrderPiece);

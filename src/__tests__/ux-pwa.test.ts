@@ -17,7 +17,7 @@ test("map-first top bar renders the main map tools without a permanently open te
   assert.match(markup, /Interactive map of Westeros/);
   assert.doesNotMatch(markup, /territoryDrawerShade/, "territory details must start closed");
   assert.match(readFileSync(join(process.cwd(), "src/components/Atlas.tsx"), "utf8"), /inspectorOpen &&/);
-  assert.match(readFileSync(join(process.cwd(), "src/components/Board.tsx"), "utf8"), /regionDimmed/);
+  assert.doesNotMatch(readFileSync(join(process.cwd(), "src/components/Board.tsx"), "utf8"), /regionDimmed/);
   assert.match(readFileSync(join(process.cwd(), "src/components/TurnControls.tsx"), "utf8"), /fastForwardBotActions/);
 });
 

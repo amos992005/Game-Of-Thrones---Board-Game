@@ -1,30 +1,28 @@
 import navalBorders from "../data/navalBorders.json";
 import {
-  PieceDefs,
-  HouseShield,
-  PortPiece,
-  OrderPiece,
-  UnitPiece,
-  GarrisonSeal,
+  MemoPieceDefs as PieceDefs,
+  MemoHouseShield as HouseShield,
+  MemoPortPiece as PortPiece,
+  MemoOrderPiece as OrderPiece,
+  MemoUnitPiece as UnitPiece,
+  MemoGarrisonSeal as GarrisonSeal,
 } from "./BoardPieces";
 import type { MapDecision } from "../engine/planning";
 import { pendingOrders } from "../engine/gameLoop";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import {
   Minus,
   Plus,
-  Maximize,
+  RotateCcw,
   Compass,
-  Castle,
-  Layers,
-  ChevronDown,
 } from "lucide-react";
 import { mapData } from "../data/mapData";
 import geometry from "../data/geometry.json";
 import { areaName } from "../i18n";
 import type { GameState } from "../types/game";
-import { useText, territory, owner, palette, units } from "./shared";
+import { useText, territory, owner } from "./shared";
 import { publicAsset } from "../utils/publicAsset";
+import { cameraButton, consumeMapWheel, fitMapCamera, pinchMapCamera, FIT_MAP_SCALE, MAP_VIEW_CENTER, type MapCamera, type CameraPoint } from "../utils/mapCamera";
 import { ActionAnimationOverlay, ActionBanner, type ActionCue, type ActionSpeed } from "./ActionAnimationOverlay";
 const geo = geometry as Record<
   string,
@@ -74,6 +72,26 @@ const wrapSeaLabel = (name: string, limit = 11) => {
   }
   return lines;
 };
+const landRegions = mapData.filter((region) => region.type === "land");
+const seaRegions = mapData.filter((region) => region.type === "sea");
+const StaticMapBase = memo(function StaticMapBase() {
+  const { t } = useText();
+  return (
+    <>
+      <PieceDefs />
+      <defs><clipPath id="landclip">{landRegions.map((region) => <path key={region.id} d={geo[region.id].d} />)}</clipPath></defs>
+      <rect x="-2000" y="-2000" width="4700" height="5400" fill="#5796ad" />
+      {navalBorders.map((d, i) => <g key={i} pointerEvents="none"><path d={d} fill="none" stroke="rgba(210,235,255,.65)" strokeWidth="2.2" strokeDasharray="9 8" /></g>)}
+      {landRegions.map((region) => <path key={region.id} d={geo[region.id].d} fill={terrain(region.id)} stroke="#e8efd9" strokeWidth="7" />)}
+      {seaRegions.map((region) => <g key={`sea-border-${region.id}`} pointerEvents="none"><path d={geo[region.id].d} fill="none" stroke="rgba(210,235,255,.65)" strokeWidth="2.2" strokeDasharray="9 8" /></g>)}
+      <image href={publicAsset("relief.webp")} x="-10" y="-10" width="770" height="1400" preserveAspectRatio="none" clipPath="url(#landclip)" />
+      {landRegions.map((region) => <g key={`coast-${region.id}`} pointerEvents="none"><path d={geo[region.id].d} fill="none" stroke="#333d33" strokeWidth="3.8" /><path d={geo[region.id].d} fill="none" stroke="#f6edd3" strokeWidth="1.4" /></g>)}
+      <text x="622" y="502" className="waterPlace" textAnchor="middle">{t("The Bite", "הנגיסה")}</text>
+    </>
+  );
+});
+
+
 export function Board({
   g,
   selected,
@@ -96,25 +114,79 @@ export function Board({
   onSelect: (id: string) => void;
 }) {
   const { l, t } = useText();
-  const [hover, H] = useState(""),
-    [z, Z] = useState(0.48),
-    [view, V] = useState({ x: 370, y: 690 });
+  const [hover, H] = useState("");
   const details = true;
   const svg = useRef<SVGSVGElement>(null),
+    mapViewport = useRef<HTMLDivElement>(null),
+    zoomIndicator = useRef<HTMLSpanElement>(null),
     mapContent = useRef<SVGGElement>(null),
-    liveView = useRef(view),
-    liveZoom = useRef(z),
-    pendingZoom = useRef<number | null>(null),
-    drag = useRef<{
-      x: number;
-      y: number;
-      cx: number;
-      cy: number;
-      moved: boolean;
-    } | null>(null),
+    camera = useRef<MapCamera>(fitMapCamera()),
+    pendingCamera = useRef<MapCamera | null>(null),
     frame = useRef<number | null>(null),
-    pendingView = useRef<{ x: number; y: number } | null>(null),
-    skip = useRef(false);
+    skip = useRef(false),
+    pointers = useRef(new Map<number, CameraPoint>()),
+    gesture = useRef<{ camera: MapCamera; point: CameraPoint; clientX: number; clientY: number; distance?: number; midpoint?: CameraPoint; region?: string; moved: boolean } | null>(null);
+  const eventPoint = (event: { clientX: number; clientY: number }): CameraPoint => {
+    const root = svg.current;
+    if (!root) return MAP_VIEW_CENTER;
+    const point = root.createSVGPoint();
+    point.x = event.clientX;
+    point.y = event.clientY;
+    const mapped = point.matrixTransform(root.getScreenCTM()?.inverse());
+    return { x: mapped.x, y: mapped.y };
+  };
+  const paintCamera = (next: MapCamera) => {
+    camera.current = next;
+    pendingCamera.current = next;
+    if (frame.current !== null) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      const pending = pendingCamera.current;
+      pendingCamera.current = null;
+      if (pending && mapContent.current) {
+        const matrix = svg.current?.getScreenCTM();
+        if (matrix) mapContent.current.style.transform = `translate3d(${pending.tx * matrix.a}px, ${pending.ty * matrix.d}px, 0) scale(${FIT_MAP_SCALE * pending.scale})`;
+        if (zoomIndicator.current) zoomIndicator.current.textContent = `${Math.round(pending.scale * 100)}%`;
+      }
+    });
+  };
+  const wheelAnchor = (e: WheelEvent) => {
+    const root = svg.current;
+    if (!root) return MAP_VIEW_CENTER;
+    const point = root.createSVGPoint();
+    point.x = e.clientX;
+    point.y = e.clientY;
+    const mapped = point.matrixTransform(root.getScreenCTM()?.inverse());
+    return { x: mapped.x, y: mapped.y };
+  };
+  useEffect(() => {
+    const viewport = mapViewport.current;
+    if (!viewport) return;
+    const onWheel = (event: WheelEvent) => {
+      const next = consumeMapWheel(event, camera.current, wheelAnchor(event));
+      paintCamera(next);
+    };
+    viewport.addEventListener("wheel", onWheel, { passive: false });
+    return () => viewport.removeEventListener("wheel", onWheel);
+  }, []);
+  useEffect(() => {
+    paintCamera(camera.current);
+    const resize = () => paintCamera(camera.current);
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, []);
+  useEffect(() => () => { if (frame.current !== null) cancelAnimationFrame(frame.current); }, []);
+  function center(x: number, y: number) {
+    const scale = FIT_MAP_SCALE * camera.current.scale;
+    paintCamera({ ...camera.current, tx: MAP_VIEW_CENTER.x - x * scale, ty: MAP_VIEW_CENTER.y - y * scale });
+  }
+  useEffect(() => {
+    const p = geo[selected];
+    const el = svg.current, transform = mapContent.current?.getScreenCTM();
+    if (!el || !transform || !p) return;
+    const point = new DOMPoint(p.x, p.y).matrixTransform(transform), box = el.getBoundingClientRect();
+    if (point.x < box.left + 16 || point.x > box.right - 16 || point.y < box.top + 24 || point.y > box.bottom - 16) center(p.x, p.y);
+  }, [selected]);
   const target = territory(hover || selected);
   const previewArrow: ActionCue | null = action ?? (() => {
     if (g.phase === "combat" && g.combat?.step === "support") {
@@ -133,39 +205,6 @@ export function Board({
   useEffect(() => {
     onPreview(hover);
   }, [hover, onPreview]);
-  function center(x: number, y: number) {
-    const next = {
-      x: Math.max(100, Math.min(640, x)),
-      y: Math.max(100, Math.min(1250, y)),
-    };
-    liveView.current = next;
-    V(next);
-  }
-  function paintView(next: { x: number; y: number }, zoom = liveZoom.current) {
-    const root = svg.current;
-    const layer = mapContent.current;
-    const matrix = root?.getScreenCTM();
-    if (!root || !layer || !matrix) return;
-    const tx = (425 - next.x * zoom) * matrix.a;
-    const ty = (345 - next.y * zoom) * matrix.d;
-    layer.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${zoom})`;
-  }
-  useLayoutEffect(() => paintView(view, z), [view, z]);
-  useEffect(() => {
-    const p = geo[selected];
-    const el = svg.current,
-      transform = mapContent.current?.getScreenCTM();
-    if (!el || !transform) return;
-    const point = new DOMPoint(p.x, p.y).matrixTransform(transform),
-      box = el.getBoundingClientRect();
-    if (
-      point.x < box.left + 16 ||
-      point.x > box.right - 16 ||
-      point.y < box.top + 24 ||
-      point.y > box.bottom - 16
-    )
-      center(p.x, p.y);
-  }, [selected]);
 
   return (
     <section className="panel mapPanel">
@@ -177,7 +216,7 @@ export function Board({
 
       </div>
       <ActionBanner cue={action} speed={actionSpeed} onSpeedChange={onActionSpeedChange} announcement={g.decisionAnnouncement} />
-      <div className="mapField" dir="ltr">
+      <div ref={mapViewport} className="mapField" dir="ltr">
         <svg
           ref={svg}
           direction="ltr"
@@ -186,158 +225,61 @@ export function Board({
             "Interactive map of Westeros",
             "מפה אינטראקטיבית של וסטרוז",
           )}
-          onClick={(event) => { if (!(event.target as Element).closest?.(".region")) onEmpty?.(); }}
+          onClick={(event) => { if (skip.current) { skip.current = false; return; } if (!(event.target as Element).closest?.(".region")) onEmpty?.(); }}
           viewBox="0 0 850 690"
-          onWheel={(e) => {
-            e.preventDefault();
-            pendingZoom.current = Math.max(
-              0.48,
-              Math.min(3, liveZoom.current * (e.deltaY < 0 ? 1.08 : 1 / 1.08)),
-            );
-            if (frame.current === null) {
-              frame.current = requestAnimationFrame(() => {
-                frame.current = null;
-                if (pendingZoom.current !== null) {
-                  liveZoom.current = pendingZoom.current;
-                  paintView(liveView.current, pendingZoom.current);
-                  pendingZoom.current = null;
-                }
-              });
-            }
-          }}
-          preserveAspectRatio={z <= 0.5 ? "xMidYMid meet" : "xMidYMid slice"}
+          preserveAspectRatio="xMidYMid meet"
           onPointerDown={(e) => {
+            e.preventDefault();
             skip.current = false;
-            drag.current = {
-              x: e.clientX,
-              y: e.clientY,
-              cx: liveView.current.x,
-              cy: liveView.current.y,
-              moved: false,
-            };
+            const point = eventPoint(e);
+            const region = (e.target as Element).closest?.(".region")?.getAttribute("data-area-id") ?? undefined;
+            pointers.current.set(e.pointerId, point);
+            e.currentTarget.setPointerCapture(e.pointerId);
+            if (pointers.current.size >= 2) {
+              const [a, b] = [...pointers.current.values()];
+              gesture.current = { camera: camera.current, point, clientX: e.clientX, clientY: e.clientY, distance: Math.hypot(b.x-a.x,b.y-a.y), midpoint: {x:(a.x+b.x)/2,y:(a.y+b.y)/2}, moved: false };
+            } else gesture.current = { camera: camera.current, point, clientX: e.clientX, clientY: e.clientY, region, moved: false };
           }}
           onPointerMove={(e) => {
-            const a = drag.current;
-            if (!a || !svg.current) return;
-            const dx = e.clientX - a.x,
-              dy = e.clientY - a.y;
-            if (!a.moved && Math.hypot(dx, dy) < 4) return;
-            a.moved = true;
-            skip.current = true;
-            svg.current.setPointerCapture(e.pointerId);
-            const k =
-              1 / ((svg.current.getScreenCTM()?.a ?? 1) * liveZoom.current);
-            pendingView.current = {
-              x: Math.max(100, Math.min(640, a.cx - dx * k)),
-              y: Math.max(100, Math.min(1250, a.cy - dy * k)),
-            };
-            if (frame.current === null) {
-              frame.current = requestAnimationFrame(() => {
-                frame.current = null;
-                if (pendingView.current) {
-                  liveView.current = pendingView.current;
-                  paintView(pendingView.current);
-                }
-              });
+            if (!pointers.current.has(e.pointerId)) return;
+            const point = eventPoint(e);
+            pointers.current.set(e.pointerId, point);
+            const active = gesture.current;
+            if (!active) return;
+            if (pointers.current.size >= 2) {
+              const [a,b] = [...pointers.current.values()];
+              const midpoint = {x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+              if (!active.distance || !active.midpoint) {
+                gesture.current = {camera:camera.current,point,clientX:e.clientX,clientY:e.clientY,distance:Math.hypot(b.x-a.x,b.y-a.y),midpoint,moved:true};
+                return;
+              }
+              active.moved = true; skip.current = true;
+              const fakeEvent = {preventDefault:()=>e.preventDefault(),stopPropagation:()=>e.stopPropagation()};
+              paintCamera(pinchMapCamera(fakeEvent, active.camera, active.distance, Math.hypot(b.x-a.x,b.y-a.y), active.midpoint, midpoint));
+              return;
             }
+            const dx = point.x-active.point.x, dy = point.y-active.point.y;
+            if (!active.moved && Math.hypot(e.clientX-active.clientX,e.clientY-active.clientY) < 5) return;
+            active.moved = true; skip.current = true;
+            paintCamera({...active.camera,tx:active.camera.tx+dx,ty:active.camera.ty+dy});
           }}
-          onPointerUp={() => {
-            drag.current = null;
-            if (pendingView.current) {
-              liveView.current = pendingView.current;
-              V(pendingView.current);
-              pendingView.current = null;
+          onPointerUp={(e) => {
+            const ended = gesture.current;
+            if (pointers.current.size === 1 && ended && !ended.moved && ended.region) {
+              onSelect(ended.region);
+              skip.current = true;
             }
+            pointers.current.delete(e.pointerId);
+            if (pointers.current.size === 1) {
+              const [id, point] = [...pointers.current.entries()][0];
+              gesture.current = {camera:camera.current,point,clientX:e.clientX,clientY:e.clientY,moved:true};
+            } else gesture.current = null;
           }}
-          onPointerCancel={() => {
-            drag.current = null;
-            if (pendingView.current) {
-              liveView.current = pendingView.current;
-              V(pendingView.current);
-              pendingView.current = null;
-            }
-          }}
-          onPointerLeave={() => {
-            H("");
-            if (!drag.current?.moved) drag.current = null;
-          }}
+          onPointerCancel={(e) => { pointers.current.delete(e.pointerId); gesture.current = null; }}
+          onPointerLeave={() => { if (pointers.current.size === 0) H(""); }}
         >
           <g ref={mapContent} className="mapScene">
-            <PieceDefs />
-            <defs>
-              <clipPath id="landclip">
-                {mapData
-                  .filter((r) => r.type === "land")
-                  .map((r) => (
-                    <path key={r.id} d={geo[r.id].d} />
-                  ))}
-              </clipPath>
-            </defs>
-            <rect
-              x="-2000"
-              y="-2000"
-              width="4700"
-              height="5400"
-              fill="#5796ad"
-            />
-            {navalBorders.map((d, i) => (
-              <g key={i}>
-                <path d={d} fill="none" stroke="rgba(210,235,255,.65)" strokeWidth="2.2" strokeDasharray="9 8" />
-              </g>
-            ))}
-            {mapData
-              .filter((r) => r.type === "land")
-              .map((r) => (
-                <path
-                  key={r.id}
-                  d={geo[r.id].d}
-                  fill={terrain(r.id)}
-                  stroke="#e8efd9"
-                  strokeWidth="7"
-                />
-              ))}
-            {mapData
-              .filter((r) => r.type === "sea")
-              .map((r) => (
-                <g key={`sea-border-${r.id}`} pointerEvents="none">
-                  <path d={geo[r.id].d} fill="none" stroke="rgba(210,235,255,.65)" strokeWidth="2.2" strokeDasharray="9 8" />
-                </g>
-              ))}
-            <image
-              href={publicAsset("relief.webp")}
-              x="-10"
-              y="-10"
-              width="770"
-              height="1400"
-              preserveAspectRatio="none"
-              clipPath="url(#landclip)"
-              opacity=".16"
-            />
-            {mapData
-              .filter((r) => r.type === "land")
-              .map((r) => (
-                <g key={r.id}>
-                  <path
-                    d={geo[r.id].d}
-                    fill="none"
-                    stroke="#333d33"
-                    strokeWidth="3.8"
-                  />
-                  <path
-                    d={geo[r.id].d}
-                    fill="none"
-                    stroke="#f6edd3"
-                    strokeWidth="1.4"
-                  />
-                </g>
-              ))}
-            {mapData.filter((r) => r.type === "land").map((r) => {
-              const house = owner(g, r);
-              return house ? <path key={`ownership-${r.id}`} className="ownershipGlow" d={geo[r.id].d} fill={palette[house]} fillOpacity=".075" stroke={palette[house]} strokeWidth="7" strokeOpacity=".48" pointerEvents="none"/> : null;
-            })}
-            <text x="622" y="502" className="waterPlace" textAnchor="middle">
-              {t("The Bite", "הנגיסה")}
-            </text>
+            <StaticMapBase />
             {mapData.map((r) => {
               const p = geo[r.id],
                 labelX = p.labelX ?? p.x,
@@ -371,15 +313,16 @@ export function Board({
               return (
                 <g
                   key={r.id}
-                  className={`region ${decision.areas.length && !live ? "regionDimmed" : ""}`}
+                  className="region"
+                  data-area-id={r.id}
                   role="button"
                   tabIndex={0}
                   aria-label={areaName(l, r)}
                   aria-pressed={selected === r.id}
                   onMouseEnter={() => {
-                    if (!drag.current) H(r.id);
+                    if (pointers.current.size === 0) H(r.id);
                   }}
-                  onMouseLeave={() => H("")}
+                  onMouseLeave={() => { if (pointers.current.size === 0) H(""); }}
                   onFocus={(e) => {
                     if (e.currentTarget.matches(":focus-visible")) {
                       H(r.id);
@@ -395,21 +338,11 @@ export function Board({
                     }
                   }}
                 >
+                  {r.type === "port" && <circle cx={p.x} cy={p.y} r="23" fill="transparent" />}
                   <path
                     d={r.type === "port" ? "" : p.d}
-                    fill={
-                      r.type === "sea"
-                        ? "transparent"
-                        : current
-                          ? "#e4b859"
-                          : adj
-                            ? r.type === "port"
-                              ? "#bf96ab"
-                              : "#f3e1ae"
-                            : "transparent"
-                    }
+                    fill="transparent"
                     className={live ? "legal" : ""}
-                    fillOpacity={live ? 0.07 : current ? 0.05 : 0.035}
                     stroke={
                       live && r.type === "land"
                         ? "#d9a63f"
@@ -429,7 +362,6 @@ export function Board({
                   />
                   <g transform={`translate(${p.x} ${p.y})`}>
                     <title>{areaName(l, r)}</title>
-                    {r.type === "port" && <circle r="23" fill="transparent" />}
                     {(live || current) && r.type !== "land" && (
                       <circle
                         className="eligibleRing"
@@ -514,9 +446,6 @@ export function Board({
             <ActionAnimationOverlay cue={previewArrow} speed={actionSpeed} />
           </g>
         </svg>
-        <div className="mapPlate">
-          ✥ &nbsp; {t("ROYAL CARTOGRAPHY · PLATE I", "אטלס מלכותי · לוח א׳")}
-        </div>
         <div className="compassRose">
           <span>N</span>
           <svg viewBox="0 0 60 60" width="47" aria-hidden="true">
@@ -535,37 +464,12 @@ export function Board({
             ))}
           </svg>
         </div>
-        <div className="zoom">
-          <button
-            title={t("Zoom in", "התקרבות")}
-            onClick={() => {
-              const next = Math.min(3, liveZoom.current * 1.35);
-              liveZoom.current = next;
-              Z(next);
-            }}
-          >
-            <Plus />
-          </button>
-          <button
-            title={t("Zoom out", "התרחקות")}
-            onClick={() => {
-              const next = Math.max(0.48, liveZoom.current / 1.35);
-              liveZoom.current = next;
-              Z(next);
-            }}
-          >
-            <Minus />
-          </button>
-          <button
-            title={t("Fit map", "הצגת כל המפה")}
-            onClick={() => {
-              liveZoom.current = 0.48;
-              Z(0.48);
-              center(370, 690);
-            }}
-          >
-            <Maximize />
-          </button>
+        <div className="zoom" aria-label={t("Map camera controls", "כלי מצלמה למפה")}>
+          <button title={t("Zoom in map", "הגדל מפה")} aria-label={t("Zoom in map", "הגדל מפה")} onClick={() => paintCamera(cameraButton(camera.current,"in"))}><Plus /></button>
+          <button title={t("Zoom out map", "הקטן מפה")} aria-label={t("Zoom out map", "הקטן מפה")} onClick={() => paintCamera(cameraButton(camera.current,"out"))}><Minus /></button>
+          <button className="zoomHundred" title={t("Set map to 100%", "הצג מפה ב־100%")} aria-label={t("Set map to 100%", "הצג מפה ב־100%")} onClick={() => paintCamera(cameraButton(camera.current,"100"))}>100%</button>
+          <span ref={zoomIndicator} className="zoomValue" aria-label={t("Current map zoom", "הגדלת מפה נוכחית")}>100%</span>
+          <button title={t("Reset and fit map to screen", "איפוס מפה למסך")} aria-label={t("Reset and fit map to screen", "איפוס מפה למסך")} onClick={() => paintCamera(cameraButton(camera.current,"fit"))}><RotateCcw /></button>
         </div>
       </div>
       <div className="mapFooter">

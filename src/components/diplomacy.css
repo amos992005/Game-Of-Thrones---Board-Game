@@ -36,7 +36,7 @@
   .diplomacyActions { margin-inline-start: 0; }
   .combatQuickNegotiate { flex-wrap: wrap; }
 }
-.pactDecisionShade { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; background: #050504d9; backdrop-filter: blur(4px); }
+.pactDecisionShade { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 20px; background: #050504d9;  }
 .pactDecisionCard { width: min(560px, 100%); padding: 26px; border: 1px solid #a9874b; border-radius: 10px; background: linear-gradient(150deg, #2b271b, #171611 65%); box-shadow: 0 20px 70px #000b; color: #eee5cf; }
 .pactDecisionCard > small { color: #d6b76f; letter-spacing: .18em; font-size: 10px; }
 .pactDecisionCard h2 { margin: 8px 0 12px; font: 600 26px var(--title); }
