@@ -17,6 +17,11 @@ export function mapGestureDelta(previousScale: number, currentScale: number): nu
   return -Math.log(currentScale / previousScale) / 0.004;
 }
 
+export function viewportCompensationFactor(previousScale: number, nextScale: number, previousDpr: number, nextDpr: number): number {
+  if (previousScale <= 0 || nextScale <= 0 || previousDpr <= 0 || nextDpr <= 0) return 1;
+  return (previousScale / nextScale) * (previousDpr / nextDpr);
+}
+
 export function preventBrowserZoom(event: { preventDefault: () => void; stopPropagation: () => void }) {
   event.preventDefault();
   event.stopPropagation();

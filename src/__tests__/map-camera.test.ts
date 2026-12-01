@@ -54,21 +54,22 @@ test("camera controls zoom in/out, restore 100%, and reset to fit", () => {
   assert.equal(cameraButton({ ...camera, scale: 2 }, "100").scale, 1);
 });
 
-test("the map alone owns non-passive wheel/pointer gestures and fixed zoom controls", () => {
+test("the map is a single interactive canvas with rAF camera draws and prominent controls", () => {
   const board = readFileSync("src/components/Board.tsx", "utf8");
+  const atlas = readFileSync("src/components/Atlas.tsx", "utf8");
   const css = readFileSync("src/style.css", "utf8");
-  assert.match(board, /mapViewport\.current/);
-  assert.match(board, /viewport\.addEventListener\("wheel", onWheel, \{ passive: false \}\)/);
-  assert.match(board, /preventDefault\(\)/);
-  assert.match(board, /stopPropagation\(\)/);
-  assert.match(board, /setPointerCapture\(e\.pointerId\)/);
-  assert.match(board, /Math\.hypot\(e\.clientX-active\.clientX,e\.clientY-active\.clientY\) < 5/);
-  assert.match(board, /mapContent\.current\.style\.transform/);
-  assert.match(board, /zoomIndicator\.current\.textContent/);
+  assert.match(board, /<canvas/);
+  assert.doesNotMatch(board, /<svg|<foreignObject|mapContent|mapScene/);
+  assert.match(board, /hitTestTerritory\(/);
+  assert.match(board, /setPointerCapture\(event\.pointerId\)/);
   assert.match(board, /requestAnimationFrame\(/);
-  assert.match(board, /Reset and fit map to screen/);
-  assert.match(board, /Set map to 100%/);
-  assert.match(css, /html, body, #root \{ width:100vw; height:100vh; min-height:0; overflow:hidden; overscroll-behavior:none; \}/);
+  assert.match(board, /onDoubleClick=\{handleDoubleClick\}/);
+  assert.match(board, /canvasZoomPill/);
+  assert.match(board, /agot:map-zoom-key/);
+  assert.match(atlas, /toolbarMapZoom/);
+  assert.match(css, /touch-action:\s*none/);
+  assert.match(css, /\.canvasZoomPill[^}]*z-index:90/s);
+  assert.match(css, /\.toolbarMapZoom/);
 });
 
 test("map/HUD rendering has no blur/filter effects, reduced-opacity pieces, or territory/roster dimming", () => {
