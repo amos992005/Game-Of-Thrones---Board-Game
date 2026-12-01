@@ -1,6 +1,8 @@
 import type { Territory } from "../types/game";
 
 import { heAreas } from "../i18n/names";
+import geometry from "./geometry.json";
+import { territoryInterior } from "../utils/territoryGeometry";
 const board = [
   {
     id: "blackwater",
@@ -799,4 +801,8 @@ const board = [
   },
 ] satisfies Territory[];
 
-export const mapData = board.map((r) => ({ ...r, nameHe: heAreas[r.id] }));
+const geometryById = geometry as Record<string, { d: string }>;
+export const mapData = board.map((r) => {
+  const { center, clearance } = territoryInterior(geometryById[r.id].d);
+  return { ...r, nameHe: heAreas[r.id], visualCenter: center, visualClearance: clearance };
+});

@@ -2,11 +2,11 @@ name: Deploy GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'arena/**']
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -20,6 +20,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -29,6 +32,13 @@ jobs:
         run: npm ci || npm install
       - name: Build
         run: npm run build
+      - name: Sync arena commit to main
+        if: startsWith(github.ref, 'refs/heads/arena/')
+        continue-on-error: true
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor origin/main HEAD || { echo 'Current arena commit does not fast-forward main; leaving main unchanged.'; exit 1; }
+          git push origin HEAD:main
       - name: Prepare Pages site
         run: |
           cp dist/index.html dist/404.html

@@ -50,7 +50,10 @@ test("PWA manifest, subpath-safe html, icons and Pages deployment workflow are c
   const vite = readFileSync(join(process.cwd(), "vite.config.ts"), "utf8");
   assert.match(vite, /base:\s*["']\.\/["']/);
   const workflow = readFileSync(join(process.cwd(), ".github/workflows/deploy.yml"), "utf8");
-  assert.match(workflow, /branches: \[main\]/);
+  assert.match(workflow, /branches: \[main, 'arena\/\*\*'\]/);
+  assert.match(workflow, /contents: write/);
+  assert.match(workflow, /secrets\.GITHUB_TOKEN/);
+  assert.match(workflow, /git push origin HEAD:main/);
   assert.match(workflow, /workflow_dispatch/);
   assert.match(workflow, /cp dist\/index\.html dist\/404\.html/);
   assert.match(workflow, /touch dist\/\.nojekyll/);

@@ -1,8 +1,6 @@
-import navalBorders from "../data/navalBorders.json";
 import {
   MemoPieceDefs as PieceDefs,
   MemoHouseShield as HouseShield,
-  MemoPortPiece as PortPiece,
   MemoOrderPiece as OrderPiece,
   MemoUnitPiece as UnitPiece,
   MemoGarrisonSeal as GarrisonSeal,
@@ -21,7 +19,9 @@ import geometry from "../data/geometry.json";
 import { areaName } from "../i18n";
 import type { GameState } from "../types/game";
 import { useText, territory, owner } from "./shared";
+import { drawStaticMapCanvas } from "../utils/staticMapCanvas";
 import { publicAsset } from "../utils/publicAsset";
+import { layoutTerritoryMarkers } from "../utils/territoryGeometry";
 import { cameraButton, consumeMapWheel, fitMapCamera, pinchMapCamera, FIT_MAP_SCALE, MAP_VIEW_CENTER, type MapCamera, type CameraPoint } from "../utils/mapCamera";
 import { ActionAnimationOverlay, ActionBanner, type ActionCue, type ActionSpeed } from "./ActionAnimationOverlay";
 const geo = geometry as Record<
@@ -40,54 +40,53 @@ const geo = geometry as Record<
     shieldY?: number;
   }
 >;
-// Terrain bands follow the printed regions rather than array order.
-const terrainBands: [string, string][] = [
-  [
-    "#dcefe9",
-    "winterfell karhold castle-black the-stony-shore white-harbor widows-watch",
-  ],
-  [
-    "#9bc9af",
-    "greywater-watch moat-cailin flints-finger seagard the-twins riverrun harrenhal",
-  ],
-  [
-    "#a6bd79",
-    "highgarden the-reach kingswood dornish-marches oldtown three-towers the-arbor blackwater kings-landing storms-end",
-  ],
-  ["#e7b46b", "sunspear starfall yronwood salt-shore princes-pass the-boneway"],
-  [
-    "#d7bd84",
-    "lannisport the-eyrie the-mountains-of-the-moon the-fingers stoney-sept searoad-marches pyke crackclaw-point dragonstone",
-  ],
-];
-const terrain = (id: string) =>
-  terrainBands.find(([, ids]) => ids.split(" ").includes(id))?.[0] ?? "#c7c298";
-const wrapSeaLabel = (name: string, limit = 11) => {
-  const lines: string[] = [];
-  for (const word of name.split(/\s+/)) {
-    const last = lines.length - 1;
-    if (last >= 0 && `${lines[last]} ${word}`.length <= limit)
-      lines[last] += ` ${word}`;
-    else lines.push(word);
-  }
-  return lines;
-};
-const landRegions = mapData.filter((region) => region.type === "land");
-const seaRegions = mapData.filter((region) => region.type === "sea");
 const StaticMapBase = memo(function StaticMapBase() {
-  const { t } = useText();
+  const { l } = useText();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const reliefImage = new Image();
+    const reliefReady = new Promise<void>((resolve) => {
+      reliefImage.onload = () => resolve();
+      reliefImage.onerror = () => resolve();
+      reliefImage.src = publicAsset("relief.webp");
+    });
+    const fontsReady = document.fonts?.ready ?? Promise.resolve();
+    const render = () => {
+      if (cancelled || !canvas.current) return;
+      const visible = canvas.current;
+      const ratio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      const width = Math.round(800 * ratio);
+      const height = Math.round(1400 * ratio);
+      visible.width = width;
+      visible.height = height;
+      let target: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null = null;
+      let bitmap: OffscreenCanvas | null = null;
+      if (typeof OffscreenCanvas !== "undefined") {
+        bitmap = new OffscreenCanvas(width, height);
+        target = bitmap.getContext("2d");
+      }
+      const output = target ?? visible.getContext("2d");
+      if (!output) return;
+      output.setTransform(ratio, 0, 0, ratio, 0, 0);
+      drawStaticMapCanvas(output, l, undefined, reliefImage.complete && reliefImage.naturalWidth ? reliefImage : undefined);
+      if (bitmap) {
+        const visibleContext = visible.getContext("2d");
+        if (visibleContext) {
+          visibleContext.setTransform(1, 0, 0, 1, 0, 0);
+          visibleContext.clearRect(0, 0, width, height);
+          visibleContext.drawImage(bitmap, 0, 0);
+        }
+      }
+    };
+    void Promise.all([fontsReady, reliefReady]).then(render);
+    window.addEventListener("resize", render);
+    return () => { cancelled = true; window.removeEventListener("resize", render); };
+  }, [l]);
   return (
-    <>
-      <PieceDefs />
-      <defs><clipPath id="landclip">{landRegions.map((region) => <path key={region.id} d={geo[region.id].d} />)}</clipPath></defs>
-      <rect x="-2000" y="-2000" width="4700" height="5400" fill="#5796ad" />
-      {navalBorders.map((d, i) => <g key={i} pointerEvents="none"><path d={d} fill="none" stroke="rgba(210,235,255,.65)" strokeWidth="2.2" strokeDasharray="9 8" /></g>)}
-      {landRegions.map((region) => <path key={region.id} d={geo[region.id].d} fill={terrain(region.id)} stroke="#e8efd9" strokeWidth="7" />)}
-      {seaRegions.map((region) => <g key={`sea-border-${region.id}`} pointerEvents="none"><path d={geo[region.id].d} fill="none" stroke="rgba(210,235,255,.65)" strokeWidth="2.2" strokeDasharray="9 8" /></g>)}
-      <image href={publicAsset("relief.webp")} x="-10" y="-10" width="770" height="1400" preserveAspectRatio="none" clipPath="url(#landclip)" />
-      {landRegions.map((region) => <g key={`coast-${region.id}`} pointerEvents="none"><path d={geo[region.id].d} fill="none" stroke="#333d33" strokeWidth="3.8" /><path d={geo[region.id].d} fill="none" stroke="#f6edd3" strokeWidth="1.4" /></g>)}
-      <text x="622" y="502" className="waterPlace" textAnchor="middle">{t("The Bite", "הנגיסה")}</text>
-    </>
+    <foreignObject x="-5" y="0" width="800" height="1400" pointerEvents="none" aria-hidden="true">
+      <canvas ref={canvas} width="800" height="1400" style={{ display: "block", width: "800px", height: "1400px", pointerEvents: "none" }} />
+    </foreignObject>
   );
 });
 
@@ -170,6 +169,23 @@ export function Board({
     return () => viewport.removeEventListener("wheel", onWheel);
   }, []);
   useEffect(() => {
+    const onMapWheel = (event: Event) => {
+      const detail = (event as CustomEvent<{ deltaY: number; clientX: number; clientY: number }>).detail;
+      const next = consumeMapWheel({ deltaY: detail.deltaY, ctrlKey: true, preventDefault() {}, stopPropagation() {} }, camera.current, wheelAnchor({ clientX: detail.clientX, clientY: detail.clientY } as WheelEvent));
+      paintCamera(next);
+    };
+    const onMapKey = (event: Event) => {
+      const { action } = (event as CustomEvent<{ action: "in" | "out" | "fit" }>).detail;
+      paintCamera(cameraButton(camera.current, action));
+    };
+    window.addEventListener("agot:map-zoom-wheel", onMapWheel, { capture: true });
+    window.addEventListener("agot:map-zoom-key", onMapKey, { capture: true });
+    return () => {
+      window.removeEventListener("agot:map-zoom-wheel", onMapWheel, true);
+      window.removeEventListener("agot:map-zoom-key", onMapKey, true);
+    };
+  }, []);
+  useEffect(() => {
     paintCamera(camera.current);
     const resize = () => paintCamera(camera.current);
     window.addEventListener("resize", resize);
@@ -181,7 +197,7 @@ export function Board({
     paintCamera({ ...camera.current, tx: MAP_VIEW_CENTER.x - x * scale, ty: MAP_VIEW_CENTER.y - y * scale });
   }
   useEffect(() => {
-    const p = geo[selected];
+    const p = mapData.find((region) => region.id === selected)?.visualCenter ?? geo[selected];
     const el = svg.current, transform = mapContent.current?.getScreenCTM();
     if (!el || !transform || !p) return;
     const point = new DOMPoint(p.x, p.y).matrixTransform(transform), box = el.getBoundingClientRect();
@@ -279,37 +295,19 @@ export function Board({
           onPointerLeave={() => { if (pointers.current.size === 0) H(""); }}
         >
           <g ref={mapContent} className="mapScene">
+            <PieceDefs />
+            <rect x="-2000" y="-2000" width="4700" height="5400" fill="#5796ad" />
             <StaticMapBase />
             {mapData.map((r) => {
-              const p = geo[r.id],
-                labelX = p.labelX ?? p.x,
-                labelY = p.labelY ?? p.y,
-                unitX = p.unitX ?? p.x,
-                unitY = p.unitY ?? p.y,
-                orderX =
-                  p.orderX ?? (r.type === "land" ? p.x + 26 : unitX + 26),
-                orderY = p.orderY ?? (r.type === "land" ? p.y + 7 : unitY + 7),
-                current = r.id === target.id,
-                adj = target.adjacentTo.includes(r.id),
-                o = owner(g, r),
-                a = g.areas[r.id],
-                big = !!r.houseHome;
-              const resources = [
-                ...Array(r.supplyBarrels ?? 0).fill("barrel"),
-                ...Array(r.powerCrowns ?? 0).fill("crown"),
-              ];
-              const castle =
-                r.castleType === "stronghold"
-                  ? "fort"
-                  : r.castleType === "castle"
-                    ? "castle"
-                    : null;
-              const live = decision.areas.includes(r.id),
-                name = areaName(l, r),
-                width = name.length * (big ? 8 : 6.4) + 15;
-              const activate = () => {
-                if (!skip.current) onSelect(r.id);
-              };
+              const p = geo[r.id];
+              const anchor = r.visualCenter ?? { x: p.x, y: p.y };
+              const clearance = r.visualClearance ?? 12;
+              const current = r.id === target.id;
+              const live = decision.areas.includes(r.id);
+              const house = owner(g, r);
+              const areaState = g.areas[r.id];
+              const markers = layoutTerritoryMarkers(clearance, areaState.units.length);
+              const activate = () => { if (!skip.current) onSelect(r.id); };
               return (
                 <g
                   key={r.id}
@@ -319,14 +317,12 @@ export function Board({
                   tabIndex={0}
                   aria-label={areaName(l, r)}
                   aria-pressed={selected === r.id}
-                  onMouseEnter={() => {
-                    if (pointers.current.size === 0) H(r.id);
-                  }}
+                  onMouseEnter={() => { if (pointers.current.size === 0) H(r.id); }}
                   onMouseLeave={() => { if (pointers.current.size === 0) H(""); }}
                   onFocus={(e) => {
                     if (e.currentTarget.matches(":focus-visible")) {
                       H(r.id);
-                      center(p.x, p.y);
+                      center(anchor.x, anchor.y);
                     }
                   }}
                   onBlur={() => H("")}
@@ -338,107 +334,24 @@ export function Board({
                     }
                   }}
                 >
-                  {r.type === "port" && <circle cx={p.x} cy={p.y} r="23" fill="transparent" />}
+                  {r.type === "port" && <circle cx={anchor.x} cy={anchor.y} r={Math.min(23, clearance - 2)} fill="transparent" />}
                   <path
                     d={r.type === "port" ? "" : p.d}
                     fill="transparent"
                     className={live ? "legal" : ""}
-                    stroke={
-                      live && r.type === "land"
-                        ? "#d9a63f"
-                        : r.type === "sea"
-                          ? "none"
-                          : current
-                            ? "#955e1b"
-                            : adj
-                              ? r.type === "port"
-                                ? "#87647c"
-                                : "#95824b"
-                              : "none"
-                    }
-                    strokeWidth={
-                      live && r.type === "land" ? 1.8 : current ? 3 : 1
-                    }
+                    stroke={live && r.type === "land" ? "#d9a63f" : r.type === "sea" ? "none" : current ? "#955e1b" : "none"}
+                    strokeWidth={live && r.type === "land" ? 2.5 : current ? 3 : 1}
                   />
-                  <g transform={`translate(${p.x} ${p.y})`}>
+                  <g transform={`translate(${anchor.x} ${anchor.y})`}>
                     <title>{areaName(l, r)}</title>
-                    {(live || current) && r.type !== "land" && (
-                      <circle
-                        className="eligibleRing"
-                        r={r.type === "port" ? 25 : 22}
-                      />
-                    )}
-                    {r.type === "port" ? (
-                      <PortPiece />
-                    ) : (
-                      <>
-                        {castle && (
-                          <use
-                            href={"#" + castle + "-piece"}
-                            x={-22}
-                            y="-52"
-                            width={castle === "fort" ? 44 : 36}
-                            height={castle === "fort" ? 40 : 33}
-                          />
-                        )}
-                        {o && (
-                          <g
-                            transform={`translate(${p.shieldX !== undefined ? p.shieldX - p.x : r.type === "sea" ? unitX - p.x - 37 : castle ? -37 : 0} ${p.shieldY !== undefined ? p.shieldY - p.y : r.type === "sea" ? unitY - p.y - 25 : -25})`}
-                          >
-                            <HouseShield house={o} />
-                          </g>
-                        )}
-                      </>
-                    )}
-                    <g
-                      transform={`translate(${labelX - p.x} ${labelY - p.y + (r.type === "port" ? 0 : 0)})`}
-                    >
-                      <text
-                        textAnchor="middle"
-                        className={
-                          r.type +
-                          " maplabel" +
-                          (r.id === selected ? " sel" : "")
-                        }
-                        fontSize={
-                          big
-                            ? 15
-                            : r.type === "port"
-                              ? 9
-                              : r.type === "sea"
-                                ? 11.5
-                                : 11.7
-                        }
-                      >
-                        {r.type === "sea"
-                          ? wrapSeaLabel(name).map((line, index, lines) => (
-                              <tspan
-                                key={index}
-                                x="0"
-                                dy={
-                                  index === 0
-                                    ? `${-0.55 * (lines.length - 1)}em`
-                                    : "1.1em"
-                                }
-                              >
-                                {line}
-                              </tspan>
-                            ))
-                          : name}
-                      </text>
-                    </g>
-                    {details && <g className="resourceMarks" transform={`translate(${unitX - p.x - resources.length * 8.5} ${unitY - p.y + (r.type === "land" ? 10 : 0)})`}>{resources.map((k, i) => <use key={i} href={"#" + k + "-piece"} x={i * 17} width="17" height="20" />)}</g>}
-                    <g transform={`translate(${r.type === "land" ? -(a.units.length - 1) * 21 : unitX - p.x - (a.units.length - 1) * 21} ${r.type === "land" ? (resources.length ? 42 : 18) : unitY - p.y})`}>
-                      {a.units.map((u, i) => <g key={i} transform={`translate(${i * 42} 0)`}><UnitPiece type={u.type} house={u.house} /></g>)}
-                    </g>
-                    {details && (a.garrison || a.neutralForce) > 0 && <g transform="translate(24 -26)"><GarrisonSeal n={a.garrison || a.neutralForce} /></g>}
-                    {g.orders[r.id] && (
-                      <g
-                        transform={`translate(${orderX - p.x} ${orderY - p.y}) scale(1)`}
-                      >
-                        <OrderPiece id={g.orders[r.id]} back={g.phase === "planning" ? g.orderOwners?.[r.id] : undefined} />
-                      </g>
-                    )}
+                    {(live || current) && r.type !== "land" && <circle className="eligibleRing" r={markers.actionRadius} strokeWidth={markers.actionStroke} />}
+                    {house && <g transform={`translate(${markers.shieldOffset.x * markers.scale} ${markers.shieldOffset.y * markers.scale}) scale(${markers.scale})`}><HouseShield house={house} /></g>}
+                    {areaState.units.map((unit, index) => {
+                      const offset = markers.unitOffsets[index];
+                      return <g key={`${unit.house}-${unit.type}-${index}`} transform={`translate(${offset.x * markers.scale} ${offset.y * markers.scale}) scale(${markers.scale})`}><UnitPiece type={unit.type} house={unit.house} /></g>;
+                    })}
+                    {(areaState.garrison || areaState.neutralForce) > 0 && <g transform={`translate(${markers.garrisonOffset.x * markers.scale} ${markers.garrisonOffset.y * markers.scale}) scale(${markers.scale})`}><GarrisonSeal n={areaState.garrison || areaState.neutralForce} /></g>}
+                    {g.orders[r.id] && <g transform={`translate(${-20 * markers.scale} ${-20 * markers.scale}) scale(${markers.scale})`}><OrderPiece id={g.orders[r.id]} back={g.phase === "planning" ? g.orderOwners?.[r.id] : undefined} /></g>}
                   </g>
                 </g>
               );

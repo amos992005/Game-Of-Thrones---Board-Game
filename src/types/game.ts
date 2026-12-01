@@ -39,7 +39,7 @@ export interface CombatState {
   fromPowerToken?: boolean;
 }
 type Icons = 0 | 1 | 2;
-export type Territory = { id: string; name: string; adjacentTo: string[] } & (
+export type Territory = { id: string; name: string; adjacentTo: string[]; visualCenter?: { x: number; y: number }; visualClearance?: number } & (
   | {
       type: "land";
       castleType: "none" | "castle" | "stronghold";
