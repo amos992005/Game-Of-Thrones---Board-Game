@@ -14,7 +14,7 @@ test("map-first top bar renders the main map tools without a permanently open te
   const markup = renderToStaticMarkup(createElement(Atlas));
   assert.match(markup, /class="slimTopBar"/);
   for (const tool of ["Tracks", "Diplomacy", "Log", "Rules", "Save"]) assert.ok(markup.includes(tool), `${tool} button missing`);
-  assert.match(markup, /Interactive map of Westeros/);
+  assert.match(markup, /Interactive canvas map of Westeros/);
   assert.doesNotMatch(markup, /territoryDrawerShade/, "territory details must start closed");
   assert.match(readFileSync(join(process.cwd(), "src/components/Atlas.tsx"), "utf8"), /inspectorOpen &&/);
   assert.doesNotMatch(readFileSync(join(process.cwd(), "src/components/Board.tsx"), "utf8"), /regionDimmed/);
@@ -47,6 +47,7 @@ test("PWA manifest, subpath-safe html, icons and Pages deployment workflow are c
   const html = readFileSync(join(process.cwd(), "index.html"), "utf8");
   assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
   assert.match(html, /name="viewport"/);
+  assert.match(html, /user-scalable=no/);
   const vite = readFileSync(join(process.cwd(), "vite.config.ts"), "utf8");
   assert.match(vite, /base:\s*["']\.\/["']/);
   const workflow = readFileSync(join(process.cwd(), ".github/workflows/deploy.yml"), "utf8");
@@ -60,4 +61,11 @@ test("PWA manifest, subpath-safe html, icons and Pages deployment workflow are c
   assert.match(workflow, /enablement:\s*true/);
   assert.match(workflow, /npm ci \|\| npm install/);
   assert.match(workflow, /actions\/deploy-pages/);
+  const serviceWorker = readFileSync(join(process.cwd(), "public/sw.js"), "utf8");
+  assert.match(serviceWorker, /westeros-shell-v2/);
+  assert.match(serviceWorker, /skipWaiting\(\)/);
+  assert.match(serviceWorker, /clients\.claim\(\)/);
+  assert.match(serviceWorker, /networkFirst\(request\)/);
+  assert.match(serviceWorker, /destination === "script"/);
+  assert.match(readFileSync(join(process.cwd(), "src/main.tsx"), "utf8"), /registration\.update\(\)/);
 });

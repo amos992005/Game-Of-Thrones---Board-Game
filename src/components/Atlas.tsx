@@ -41,7 +41,7 @@ import { westerosDecks, wildlings } from "../data/westerosData";
 import { areaName, type Lang } from "../i18n";
 import type { HouseId, GameState } from "../types/game";
 import { Board } from "./Board";
-import { isBrowserZoomWheel, mapGestureDelta, mapZoomShortcut, preventBrowserZoom } from "../utils/globalMapZoom";
+import { isBrowserZoomWheel, mapGestureDelta, mapZoomShortcut, preventBrowserZoom, viewportCompensationFactor } from "../utils/globalMapZoom";
 import { Dialog, HouseBook, Saves, Setup } from "./Dialogs";
 import {
   Locale,
@@ -89,11 +89,29 @@ export function Atlas() {
       previousGestureScale = 1;
     };
     window.addEventListener("wheel", wheel, { capture: true, passive: false });
-    window.addEventListener("keydown", keydown, { capture: true });
+    window.addEventListener("keydown", keydown, { capture: true, passive: false });
     window.addEventListener("gesturestart", gestureStart, { capture: true, passive: false });
     window.addEventListener("gesturechange", gestureChange, { capture: true, passive: false });
     window.addEventListener("gestureend", gestureEnd, { capture: true, passive: false });
+
+    const visualViewport = window.visualViewport;
+    let previousViewportScale = visualViewport?.scale ?? 1;
+    let previousDpr = window.devicePixelRatio || 1;
+    const compensateViewport = () => {
+      const viewportScale = visualViewport?.scale ?? 1;
+      const dpr = window.devicePixelRatio || 1;
+      const factor = viewportCompensationFactor(previousViewportScale, viewportScale, previousDpr, dpr);
+      if (Number.isFinite(factor) && factor > 0 && Math.abs(factor - 1) > 0.015) {
+        window.dispatchEvent(new CustomEvent("agot:map-zoom-compensate", { detail: { factor } }));
+      }
+      previousViewportScale = viewportScale;
+      previousDpr = dpr;
+    };
+    visualViewport?.addEventListener("resize", compensateViewport);
+    window.addEventListener("resize", compensateViewport);
     return () => {
+      visualViewport?.removeEventListener("resize", compensateViewport);
+      window.removeEventListener("resize", compensateViewport);
       window.removeEventListener("wheel", wheel, true);
       window.removeEventListener("keydown", keydown, true);
       window.removeEventListener("gesturestart", gestureStart, true);
@@ -134,6 +152,13 @@ function Table({ toggle }: { toggle: () => void }) {
     [inspectorOpen, setInspectorOpen] = useState(false),
     [soundOn, setSoundOn] = useState(() => { try { return localStorage.getItem("agot:sound") !== "off"; } catch { return true; } });
   const [actionFeed, setActionFeed] = useState<FeedEntry[]>([]);
+  const [mapZoomPercent, setMapZoomPercent] = useState(100);
+  useEffect(() => {
+    const updateZoom = (event: Event) => setMapZoomPercent((event as CustomEvent<{ percent: number }>).detail.percent);
+    window.addEventListener("agot:map-zoom-state", updateZoom);
+    return () => window.removeEventListener("agot:map-zoom-state", updateZoom);
+  }, []);
+  const sendMapZoom = (action: "in" | "out" | "100" | "fit") => window.dispatchEvent(new CustomEvent("agot:map-zoom-key", { detail: { action } }));
   const cueTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const actionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -250,6 +275,13 @@ function Table({ toggle }: { toggle: () => void }) {
       <header className="slimTopBar">
         <div className="turnSnapshot"><strong>{t("Round", "סיבוב")} {g.round}</strong><span>{t(({planning:"Planning",raven:"Messenger Raven",raids:"Raids",marches:"Marches",power:"Consolidate Power",westeros:"Westeros",combat:"Combat",gameOver:"Game over"})[g.phase],({planning:"תכנון",raven:"עורב השליח",raids:"פשיטות",marches:"צעידות",power:"ביסוס כוח",westeros:"וסטרוז",combat:"קרב",gameOver:"המשחק הסתיים"})[g.phase])}</span></div>
         <button className="seatCompact" onClick={() => inspect(g.player)} aria-label={t(`House ${w(g.player)} · ${g.houses[g.player].power} available Power`, `בית ${w(g.player)} · ${g.houses[g.player].power} אסימוני כוח זמינים`)}><Sigil id={g.player} size={23}/><b>{g.houses[g.player].power}</b></button>
+        <div className="toolbarMapZoom" aria-label={t("Map zoom controls", "כלי הגדלת המפה")}>
+          <strong>🔍 {t("Map", "מפה")}:</strong>
+          <button type="button" onClick={() => sendMapZoom("in")} aria-label={t("Zoom in map", "הגדל מפה")}>＋ <span>{t("Zoom in", "הגדל")}</span></button>
+          <output aria-live="polite">{mapZoomPercent}%</output>
+          <button type="button" onClick={() => sendMapZoom("out")} aria-label={t("Zoom out map", "הקטן מפה")}>− <span>{t("Zoom out", "הקטן")}</span></button>
+          <button type="button" onClick={() => sendMapZoom("fit")} aria-label={t("Fit map to screen", "התאם למסך")}>⟲ <span>{t("Fit", "התאם למסך")}</span></button>
+        </div>
         <div className="phaseStepper" aria-label={t("Current game phase", "שלב המשחק הנוכחי")}>
           {(["westeros", "planning", "raids", "marches", "power"] as const).map((phase, index) => <span key={phase} className={g.phase === phase || (phase === "marches" && g.phase === "combat") || (phase === "planning" && g.phase === "raven") ? "active" : ""}><b>{index + 1}</b>{t(({westeros:"Westeros",planning:"Planning",raids:"Raids",marches:"Marches",power:"Power"})[phase],({westeros:"וסטרוז",planning:"תכנון",raids:"פשיטות",marches:"צעידות",power:"ביסוס כוח"})[phase])}</span>)}
         </div>

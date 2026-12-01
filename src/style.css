@@ -15,6 +15,17 @@
 @import "@fontsource/cinzel/latin-500.css";
 @import "@fontsource/cinzel/latin-600.css";
 @import "./components/diplomacy.css";
+
+/* Browser page zoom is not fully controllable by page code, but page-level pinch/scroll is disabled. */
+html, body, #root {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
 :root {
   color-scheme: dark;
   --bg: #101413;
@@ -404,6 +415,19 @@ h2 svg {
 .mapField > svg:active {
   cursor: grabbing;
 }
+.canvasMapField { position: relative; isolation: isolate; overflow: hidden; touch-action: none; }
+.westerosCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: none; }
+.westerosCanvas:active { cursor: grabbing; }
+.canvasZoomPill { position:absolute; z-index:90; top:10px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:6px; padding:6px; border:2px solid #d6b75e; border-radius:9px; background:#171914f2; box-shadow:0 4px 18px #000c; }
+.canvasZoomPill button { display:grid; place-items:center; min-width:40px; width:40px; height:40px; padding:0; border:1px solid #d1ae58; border-radius:6px; color:#ffe49a; background:#302918; font-size:19px; font-weight:900; }
+.canvasZoomPill button:hover,.toolbarMapZoom button:hover { background:#594722; color:#fff2c6; }
+.canvasZoomPill button svg { width:20px; height:20px; }
+.canvasZoomPill .zoomValue { min-width:50px; color:#ffe49a; text-align:center; font-size:12px; font-weight:800; }
+.toolbarMapZoom { display:flex; align-items:center; gap:5px; flex:0 0 auto; padding:3px 5px; border:1px solid #c7a64f; border-radius:7px; background:#201c13; color:#f4db93; }
+.toolbarMapZoom strong { white-space:nowrap; font-size:11px; }
+.toolbarMapZoom button { display:inline-flex; align-items:center; gap:3px; min-height:32px; padding:3px 6px; border:1px solid #b99643; border-radius:5px; color:#ffe8a7; background:#302817; font-size:14px; font-weight:800; white-space:nowrap; }
+.toolbarMapZoom button span { font-size:10px; }
+.toolbarMapZoom output { min-width:42px; padding:4px; border:1px solid #e1c466; border-radius:5px; color:#fff0b6; background:#100f0b; text-align:center; font-size:11px; font-weight:900; }
 .region {
   cursor: pointer;
 }
@@ -2347,6 +2371,22 @@ html, body, #root { width:100vw; height:100vh; min-height:0; overflow:hidden; ov
 .gameViewport .turnControls { bottom:10px; }
 .gameViewport .mapPanel>.actionBanner { top:56px; }
 .gameViewport .mapPanel>.panelHead { top:58px; }
+
+/* Map-camera controls remain pinned above the canvas and the document never handles page gestures. */
+@media(max-width:760px) {
+  .toolbarMapZoom { gap:3px; padding:2px 3px; }
+  .toolbarMapZoom button { min-height:30px; padding:2px 5px; }
+  .toolbarMapZoom button span { display:none; }
+}
+@media(max-width:430px) {
+  .toolbarMapZoom strong { font-size:0; }
+  .toolbarMapZoom strong::before { content:"🔍"; font-size:12px; }
+  .toolbarMapZoom button { min-width:30px; }
+  .toolbarMapZoom output { min-width:37px; }
+  .canvasZoomPill { gap:3px; padding:4px; }
+  .canvasZoomPill button { min-width:36px; width:36px; height:36px; }
+}
+.compassRose b { display:block; font-size:42px; line-height:1; }
 
 /* Decorative cartographic furniture never competes with territory hit targets. */
 .maplabel, .waterPlace, .resourceMarks, .eligibleRing, .unitPuck { pointer-events:none; }

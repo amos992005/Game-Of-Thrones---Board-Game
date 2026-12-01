@@ -80,8 +80,10 @@ function drawResource(ctx: MapContext, kind: "barrel" | "crown", x: number, y: n
 }
 
 /** Paints the static board once into a cached canvas bitmap; camera frames only transform that bitmap. */
-export function drawStaticMapCanvas(context: MapContext, language: Lang, makePath: MapPath = (data) => new Path2D(data), reliefImage?: CanvasImageSource) {
+export function drawStaticMapCanvas(context: MapContext, language: Lang, makePath: MapPath = (data) => new Path2D(data), reliefImage?: CanvasImageSource, owners: Record<string, string> = {}, ownerColors: Record<string, string> = {}) {
   context.clearRect(0, 0, 800, 1400);
+  context.fillStyle = "#5796ad";
+  context.fillRect(0, 0, 800, 1400);
   context.lineJoin = "round";
   context.textAlign = "center";
   context.textBaseline = "middle";
@@ -103,6 +105,18 @@ export function drawStaticMapCanvas(context: MapContext, language: Lang, makePat
       context.save();
       context.clip(path);
       context.drawImage(reliefImage, -10, -10, 770, 1400);
+      context.restore();
+    }
+    const houseColor = ownerColors[owners[region.id]];
+    if (houseColor) {
+      context.save();
+      context.fillStyle = houseColor;
+      context.globalAlpha = 0.14;
+      context.fill(path);
+      context.globalAlpha = 0.52;
+      context.strokeStyle = houseColor;
+      context.lineWidth = 2;
+      context.stroke(path);
       context.restore();
     }
   }
