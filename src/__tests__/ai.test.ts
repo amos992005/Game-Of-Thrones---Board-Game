@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
@@ -10,6 +11,7 @@ import { legalOrders, occupied, placeOrder } from "../engine/planning";
 import { revealOrders } from "../engine/gameLoop";
 import { createGame } from "../engine/setup";
 import type { GameState, HouseId } from "../types/game";
+import { withBase } from "../utils/publicAsset";
 
 const allBots = (player: HouseId) => Object.fromEntries(housesData.filter((house) => house.id !== player).map((house) => [house.id, { difficulty: "hard" as const, personality: "balanced" as const }]));
 
@@ -113,11 +115,23 @@ test("Valyrian Steel Blade is not spent unless its strength changes defeat into 
 });
 
 test("card-art manifest records individually generated portraits and all 66 valid card files", () => {
-  const manifest = JSON.parse(readFileSync(join(process.cwd(), "scripts/card-art-source/unique/source-manifest.json"), "utf8")) as Record<string, { source: string; path: string | null }>;
+  const manifest = JSON.parse(readFileSync(join(process.cwd(), "scripts/card-art-source/unique/source-manifest.json"), "utf8")) as Record<string, { source: string; path: string | null; provenance?: string; sha256?: string }>;
   assert.equal(Object.keys(manifest).length, 66, "source manifest must cover every card image");
-  const uniquePortraits = Object.entries(manifest).filter(([key, source]) => key.startsWith("characters/") && source.path && (source.source.startsWith("Preserved original generated") || source.source.startsWith("Individually AI-generated") || source.source.startsWith("Existing per-card generated")));
-  assert.ok(uniquePortraits.length >= 25, `Expected the 25 verified individually generated portraits available after this turn, found ${uniquePortraits.length}`);
-  for (const [, source] of uniquePortraits) assert.ok(statSync(join(process.cwd(), source.path!)).size > 8192);
+  const houseCardIds = housesData.flatMap((house) => house.cards.map((card) => card.id));
+  const uniquePortraits = houseCardIds.map((id) => [manifest[`characters/${id}`], id] as const);
+  assert.equal(uniquePortraits.length, 42);
+  for (const [source, id] of uniquePortraits) {
+    assert.ok(source?.path, `House card ${id} must use an individual portrait source`);
+    assert.equal(source?.provenance, "individual-generated", `${id} is not marked individually generated`);
+    assert.ok(source?.sha256 && /^[a-f0-9]{64}$/.test(source.sha256), `${id} needs a verified source hash`);
+    const sourceBytes = readFileSync(join(process.cwd(), source!.path!));
+    assert.ok(statSync(join(process.cwd(), source!.path!)).size > 8192);
+    assert.equal(createHash("sha256").update(sourceBytes).digest("hex"), source!.sha256, `${id} source checksum mismatch`);
+  }
+  assert.equal(Object.entries(manifest).filter(([key, entry]) => key.startsWith("characters/") && entry.source.toLowerCase().includes("shared master")).length, 0, "no House card may reference a shared master scene");
+  const pagesBase = "/Game-Of-Thrones---Board-Game/";
+  assert.equal(withBase(pagesBase, "/assets/cards/houses/theon-greyjoy.jpg"), `${pagesBase}assets/cards/houses/theon-greyjoy.jpg`);
+  assert.equal(withBase("./", "sigils/stark.svg"), "./sigils/stark.svg");
   const cardFiles = ["houses", "westeros", "wildlings"].flatMap((folder) => readdirSync(join(process.cwd(), "public/assets/cards", folder)).filter((name) => name.endsWith(".jpg")));
   assert.equal(cardFiles.length, 66);
   for (const folder of ["houses", "westeros", "wildlings"]) for (const filename of readdirSync(join(process.cwd(), "public/assets/cards", folder)).filter((name) => name.endsWith(".jpg"))) {

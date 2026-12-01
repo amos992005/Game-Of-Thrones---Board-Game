@@ -4,6 +4,7 @@
 @import "@fontsource/inter/latin-600.css";
 @import "@fontsource/cinzel/latin-500.css";
 @import "@fontsource/cinzel/latin-600.css";
+@import "./components/diplomacy.css";
 :root {
   color-scheme: dark;
   --bg: #101413;
@@ -493,8 +494,7 @@ h2 svg {
   background-color: #727661;
 }
 .vista.winter {
-  background-image:
-    linear-gradient(0deg, #171d18ed 0%, #20282239 67%), url("/winterfell.webp");
+  background-image: linear-gradient(0deg, #171d18ed 0%, #20282239 67%);
   background-position: center 49%;
   background-size: cover;
 }
@@ -1879,8 +1879,7 @@ dialog:has(.cardGallery) {
 .eventCard.packwildling .cardScene {
   background:
     radial-gradient(ellipse at 50% 120%, #000a, transparent 62%),
-    linear-gradient(#5a362699, #1a141099),
-    url(/beyond-wall.webp) center / cover no-repeat;
+    linear-gradient(#5a362699, #1a141099);
 }
 .eventCard.packI .cardScene {
   background:
@@ -2152,3 +2151,89 @@ dialog:has(.cardGallery) {
 .shatterOrderToken circle { fill: #51221b; stroke: #ff8760; stroke-width: 3; filter: drop-shadow(0 0 6px #ff351d); }
 .shatterOrderToken path { fill: none; stroke: #ffd3a8; stroke-width: 2.5; }
 @keyframes token-shatter { 0% { opacity: 1; scale: 1; rotate: 0deg; } 40% { opacity: 1; scale: 1.3; rotate: -12deg; } 100% { opacity: 0; scale: .2; rotate: 32deg; } }
+
+/* Map-first layout: compact controls, expansive board, details on demand. */
+html, body, #root { width:100%; height:100%; min-height:100%; overflow:hidden; }
+.slimTopBar { position:relative; z-index:20; height:48px; min-height:48px; display:flex; align-items:center; gap:12px; padding:0 12px; border-bottom:1px solid #393a30; background:#141714; }
+.slimTopBar .turnSnapshot { display:flex; align-items:center; gap:9px; white-space:nowrap; }
+.turnSnapshot strong { color:#eee0bd; font-size:12px; }
+.turnSnapshot span { color:#c1ad7c; font-size:11px; }
+.seatCompact { display:flex; align-items:center; gap:5px; height:32px; padding:3px 8px; border:1px solid #4e4938; border-radius:6px; color:#f0dca6; background:#242219; }
+.seatCompact b { font-size:13px; }
+.mapTools { display:flex; align-items:center; gap:3px; margin-inline-start:auto; overflow-x:auto; scrollbar-width:none; }
+.mapTools button { position:relative; display:inline-flex; align-items:center; gap:5px; min-height:32px; padding:4px 8px; border:1px solid transparent; border-radius:5px; white-space:nowrap; color:#c7c3b6; background:transparent; font-size:11px; }
+.mapTools button:hover { border-color:#484638; background:#24251e; }
+.mapTools .relativeTool i { position:absolute; top:-4px; inset-inline-end:-3px; min-width:15px; height:15px; display:grid; place-items:center; border-radius:50%; color:#17150e; background:#d6b775; font-size:9px; font-style:normal; }
+.slimTopBar .soundToggle { width:34px; justify-content:center; }
+.langCompact { min-width:34px; justify-content:center; color:#dec681!important; font-weight:700; }
+.mast, main>.topline, main>.pagehead, main>.campaignStrip, main>footer, .guide { display:none!important; }
+main { width:100%; max-width:none; height:calc(100dvh - 48px); margin:0; padding:7px 10px 8px; }
+.tableGrid { display:block; height:100%; }
+.tableGrid>.stack:first-child { position:relative; display:flex; flex-direction:column; gap:5px; height:100%; }
+.tableGrid>.stack:last-child { display:none; }
+.tableGrid>.stack:first-child>.inspector { display:none; }
+.mapPanel { position:relative; display:flex; flex:1 1 auto; flex-direction:column; min-height:0; height:calc(100dvh - 128px); overflow:hidden; border:1px solid #373a31; background:#171b18; }
+.mapPanel>.panelHead { position:absolute; z-index:6; top:8px; inset-inline-end:48px; min-height:0; padding:0; border:0; background:transparent; }
+.mapPanel>.panelHead h2 { display:none; }
+.mapPanel>.panelHead .subtle { border:1px solid #53513e; padding:5px 8px; border-radius:5px; color:#e4d9bc; background:#20231edb; }
+.mapPanel>.actionBanner { position:absolute; z-index:6; top:8px; inset-inline-start:8px; width:min(460px, calc(100% - 115px)); min-height:36px; padding:6px 9px; border:1px solid #5f573e; border-radius:6px; background:#20221edb; box-shadow:none; }
+.mapField { flex:1 1 auto; width:100%; height:auto; min-height:0; }
+.mapFooter { display:none; }
+.mapPlate { opacity:.52; font-size:7px; }
+.compassRose { opacity:.55; transform:scale(.78); transform-origin:top right; }
+.zoom { opacity:.86; }
+.regionDimmed { opacity:.24; transition:opacity .16s ease; }
+.maplabel.land { fill:#2e352c; stroke:#f0e7d5; stroke-width:2.7; font-size:10.5px; }
+.maplabel.sea { opacity:.72; }
+.resourceMarks { opacity:.36; }
+.turnControls { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:48px; padding:7px 10px; margin:0; border:1px solid #47483a; border-radius:7px; background:#1b1e19; box-shadow:none; }
+.turnControls>div:first-child { min-width:0; }
+.turnControls>div:first-child>label { color:#d3bb80; font-size:9px; letter-spacing:.1em; }
+.turnControls>div:first-child>p { margin:1px 0 0; color:#d2d0c4; font-size:11px; line-height:1.35; }
+.turnControls .turnActions { display:flex; align-items:center; gap:5px; max-width:65%; overflow-x:auto; }
+.turnControls .turnActions>button, .turnControls .turnActions select { min-height:31px; padding:5px 8px; border:1px solid #57513d; border-radius:5px; color:#e4d5b2; background:#25251e; font-size:10px; white-space:nowrap; }
+.turnControls .turnActions .gold { color:#251f12; background:#d0b573; }
+.fastForwardButton { border-color:#8b7646!important; color:#ecd69c!important; background:#342d1d!important; }
+.territoryDrawerShade { position:fixed; z-index:80; inset:48px 0 0; display:flex; align-items:stretch; padding:10px; background:#05070552; }
+.territoryDrawerShade>div { width:min(340px,92vw); max-height:100%; overflow:auto; border-radius:8px; box-shadow:0 14px 42px #0009; }
+.territoryDrawerShade .inspector { display:block; }
+.drawerClose { display:grid; place-items:center; width:28px; height:28px; border:1px solid #49493c; border-radius:5px; color:#d7d3c5; background:#24251f; }
+.campaignLog { display:grid; max-height:68vh; overflow:auto; }
+.campaignLog article { padding:10px 4px; border-bottom:1px solid #ffffff18; }
+.campaignLog small { color:#b6a577; font-size:9px; letter-spacing:.08em; }
+.campaignLog p { margin:5px 0 0; color:#ddd7c7; font-size:13px; }
+.rulebookTabs { display:flex; flex-wrap:wrap; gap:6px; padding:0 0 12px; border-bottom:1px solid #ffffff22; }
+.rulebookTabs button { padding:7px 10px; border:1px solid #474638; border-radius:5px; color:#d1c8b0; background:#20221c; font-size:11px; }
+.rulebookTabs button.active { border-color:#b59a5c; color:#f1dfb2; background:#352f20; }
+.rulebookContent { padding:10px 4px; }
+.rulebookContent h3 { display:flex; align-items:center; gap:8px; color:#ead7a7; }
+.rulebookContent ul { display:grid; gap:10px; padding-inline-start:22px; color:#d0cbbb; line-height:1.55; font-size:13px; }
+@media(max-width:760px) {
+  .slimTopBar { gap:5px; padding:0 6px; }
+  .mapTools button { gap:3px; padding:4px 6px; font-size:10px; }
+  .mapTools button svg { width:14px; }
+  .turnSnapshot { flex-direction:column; align-items:flex-start!important; gap:0!important; line-height:1.2; }
+  .turnSnapshot strong { font-size:10px; }
+  .turnSnapshot span { max-width:70px; overflow:hidden; text-overflow:ellipsis; font-size:9px; }
+  main { padding:4px; }
+  .mapPanel { height:calc(100dvh - 112px); }
+  .turnControls { align-items:flex-start; gap:5px; padding:6px; }
+  .turnControls>div:first-child>p { max-width:38vw; }
+  .turnControls .turnActions { max-width:58%; }
+  .turnControls .turnActions>button { padding:4px 6px; }
+}
+@media(max-width:430px) {
+  .slimTopBar { height:46px; min-height:46px; }
+  main { height:calc(100dvh - 46px); }
+  .mapTools button { min-width:29px; justify-content:center; }
+  .mapTools button:not(.soundToggle):not(.langCompact) { font-size:0; }
+  .mapTools button svg { width:16px; height:16px; }
+  .mapTools .relativeTool i { font-size:9px; }
+  .mapPanel { height:calc(100dvh - 108px); }
+}
+main { display:flex; flex-direction:column; }
+.tableGrid { flex:1 1 auto; height:auto; min-height:0; }
+.tableGrid>.stack:first-child { min-height:0; }
+.mapPanel { height:100%; min-height:0; }
+@media(max-width:760px) { .mapPanel { height:100%; } }
+@media(max-width:430px) { .mapPanel { height:100%; } }

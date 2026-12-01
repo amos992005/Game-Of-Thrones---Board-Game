@@ -5,9 +5,13 @@ import { TurnControls } from "./TurnControls";
 import { UnitPiece } from "./BoardPieces";
 import { Guide, OrderPicker } from "./Planning";
 import { planningDecision, occupied, placeOrder } from "../engine/planning";
+import { marchDestinations, musterDestinations, raidTargets } from "../engine/actionPhase";
+import { pendingOrders } from "../engine/gameLoop";
 import { RealmLedger } from "./RealmLedger";
 import { DiplomacyModal } from "./DiplomacyModal";
-import "./diplomacy.css";
+import { RulebookModal } from "./RulebookModal";
+import { playTabletopCue } from "../utils/sound";
+import { publicAsset } from "../utils/publicAsset";
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import {
@@ -28,6 +32,10 @@ import {
   Globe2,
   Mountain,
   Anchor,
+  ScrollText,
+  Volume2,
+  VolumeX,
+  X,
 } from "lucide-react";
 import { createGame } from "../engine/setup";
 import { resolvePactDecision } from "../engine/actionPhase";
@@ -82,14 +90,25 @@ function Table({ toggle }: { toggle: () => void }) {
     [modal, M] = useState(""),
     [h, H] = useState<HouseId>("stark"),
     [actionCue, setActionCue] = useState<ActionCue | null>(null),
-    [actionSpeed, setActionSpeed] = useState<ActionSpeed>("normal");
+    [actionSpeed, setActionSpeed] = useState<ActionSpeed>("fast"),
+    [inspectorOpen, setInspectorOpen] = useState(false),
+    [soundOn, setSoundOn] = useState(() => { try { return localStorage.getItem("agot:sound") !== "off"; } catch { return true; } });
   const cueTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const actionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
     if (cueTimer.current) clearTimeout(cueTimer.current);
     if (actionTimer.current) clearTimeout(actionTimer.current);
   }, []);
+  useEffect(() => {
+    if (!inspectorOpen) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setInspectorOpen(false); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [inspectorOpen]);
   function updateGame(next: GameState, hint?: Omit<ActionCue, "id">) {
+    if (g.phase === "planning" && Object.keys(next.orders).length > Object.keys(g.orders).length) playTabletopCue("order", soundOn);
+    if (g.phase === "raven" && next.phase !== "raven") playTabletopCue("raven", soundOn);
+    if (next.decisionAnnouncement?.en?.includes("Betrayal") && next.decisionAnnouncement !== g.decisionAnnouncement) playTabletopCue("horn", soundOn);
     const inferred = inferActionCue(g, next);
     const candidate = hint ? { id: `${hint.kind}-${Date.now()}`, ...hint } : inferred;
     const cue = next.combat && !g.combat && candidate?.kind === "march"
@@ -102,9 +121,13 @@ function Table({ toggle }: { toggle: () => void }) {
     if (cueTimer.current) clearTimeout(cueTimer.current);
     if (actionTimer.current) clearTimeout(actionTimer.current);
     setActionCue(cue);
+    if (cue.kind === "combat" || cue.kind === "raid") playTabletopCue("clash", soundOn);
+    else if (cue.kind === "power") playTabletopCue("coin", soundOn);
+    else if (cue.kind === "muster") playTabletopCue("horn", soundOn);
+    else playTabletopCue("order", soundOn);
     const fast = actionSpeed === "fast";
     if (cue.kind === "combat") {
-      actionTimer.current = setTimeout(() => replace(next), fast ? 220 : 520);
+      actionTimer.current = setTimeout(() => replace(next), fast ? 350 : 520);
     } else replace(next);
     cueTimer.current = setTimeout(() => setActionCue((current) => current?.id === cue.id ? null : current), fast ? 520 : 1400);
   }
@@ -116,11 +139,18 @@ function Table({ toggle }: { toggle: () => void }) {
     replace(s);
     S(mapData.find((r) => r.houseHome === s.player)!.id);
   };
-  const decision = planningDecision(g);
+  const decision = (() => {
+    if (g.phase === "combat" && g.combat?.step === "support") return { kind: "march" as const, areas: g.combat.supportAreas.filter((id) => g.orderOwners?.[id] === g.player) };
+    if (g.phase === "power") { const from = pendingOrders(g, "powerOrder")[0]?.[0]; if (from && g.orderOwners?.[from] === g.player && g.orders[from]?.endsWith("Star")) { const ships = [1, 2].flatMap((count) => musterDestinations(g, g.player, from, count)); if (ships.length) return { kind: "muster" as const, areas: ships }; } }
+    if (g.phase === "raids") { const from = pendingOrders(g, "raid")[0]?.[0]; if (from && g.orderOwners?.[from] === g.player) return { kind: "raid" as const, areas: raidTargets(g, from) }; }
+    if (g.phase === "marches") { const from = pendingOrders(g, "march")[0]?.[0]; if (from && g.orderOwners?.[from] === g.player) return { kind: "march" as const, areas: marchDestinations(g, from) }; }
+    return planningDecision(g);
+  })();
   function choose(id: string) {
     S(id);
     P("");
     if (g.phase === "planning" && occupied(g).includes(id)) M("order");
+    else setInspectorOpen(true);
   }
   const titles: Record<string, string> = {
     order: t("Assign secret order", "הצבת פקודה סודית"),
@@ -129,9 +159,26 @@ function Table({ toggle }: { toggle: () => void }) {
     houses: t("House dossier", "תיק הבית"),
     cards: t("Card library", "ספריית קלפים"),
     diplomacy: t("Diplomacy & Ravens", "דיפלומטיה ועורבים"),
+    tracks: t("Influence Tracks", "מסלולי השפעה"),
+    log: t("Campaign Log", "יומן המערכה"),
+    rules: t("Quick Rules", "כללים בקצרה"),
   };
   return (
     <>
+      <header className="slimTopBar">
+        <div className="turnSnapshot"><strong>{t("Round", "סיבוב")} {g.round}</strong><span>{t(g.phase.toUpperCase(), g.phase === "planning" ? "תכנון" : g.phase === "raids" ? "פשיטות" : g.phase === "marches" ? "צעידות" : g.phase === "power" ? "ביסוס כוח" : g.phase === "westeros" ? "וסטרוז" : g.phase === "combat" ? "קרב" : g.phase)}</span></div>
+        <button className="seatCompact" onClick={() => inspect(g.player)} aria-label={t(`House ${w(g.player)} · ${g.houses[g.player].power} available Power`, `בית ${w(g.player)} · ${g.houses[g.player].power} אסימוני כוח זמינים`)}><Sigil id={g.player} size={23}/><b>{g.houses[g.player].power}</b></button>
+        <nav className="mapTools" aria-label={t("Game tools", "כלי משחק")}>
+          <button onClick={() => M("tracks")}><Flag size={16}/>{t("Tracks", "מסלולים")}</button>
+          <button className="relativeTool" onClick={() => M("diplomacy")}><Link2 size={16}/>{t("Diplomacy", "דיפלומטיה")}{!!g.incomingRavens?.length && <i>{g.incomingRavens.length}</i>}</button>
+          <button onClick={() => M("log")}><ScrollText size={16}/>{t("Log", "יומן")}</button>
+          <button onClick={() => M("rules")}><BookOpen size={16}/>{t("Rules", "חוקים")}</button>
+          <button onClick={() => M("saves")}><Save size={16}/>{t("Save", "שמירה")}</button>
+          <button onClick={() => M("setup")} title={t("New campaign", "מערכה חדשה")} aria-label={t("New campaign", "מערכה חדשה")}><Plus size={17}/></button>
+          <button className="soundToggle" onClick={() => { const next = !soundOn; setSoundOn(next); try { localStorage.setItem("agot:sound", next ? "on" : "off"); } catch {} if (next) playTabletopCue("coin", true); }} aria-label={soundOn ? t("Mute sound", "השתקת צליל") : t("Unmute sound", "הפעלת צליל")} title={soundOn ? t("Sound on", "צליל פעיל") : t("Sound off", "צליל כבוי")}>{soundOn ? <Volume2 size={17}/> : <VolumeX size={17}/>}</button>
+          <button className="langCompact" onClick={toggle} aria-label={t("Switch language", "החלפת שפה")}>{l === "en" ? "עב" : "EN"}</button>
+        </nav>
+      </header>
       <header className="mast">
         <a
           className="brand"
@@ -252,14 +299,10 @@ function Table({ toggle }: { toggle: () => void }) {
               decision={decision}
               onSelect={choose}
               onPreview={P}
+              onEmpty={() => setInspectorOpen(false)}
             />
 
-            <Inspector
-              g={g}
-              sel={preview || sel}
-              select={S}
-              inspect={inspect}
-            />
+            {inspectorOpen && <div className="territoryDrawerShade" onClick={() => setInspectorOpen(false)}><div onClick={(event) => event.stopPropagation()}><Inspector g={g} sel={sel} select={(id) => { S(id); P(""); }} inspect={inspect} onClose={() => setInspectorOpen(false)} /></div></div>}
           </div>
           <div className="stack">
             <RealmLedger g={g} inspect={inspect} />
@@ -316,13 +359,20 @@ function Table({ toggle }: { toggle: () => void }) {
       )}
       {modal && (
         <Dialog toggle={toggle} title={titles[modal]} close={() => M("")}>
-          {modal === "diplomacy" ? (
+          {modal === "rules" ? (
+            <RulebookModal />
+          ) : modal === "tracks" ? (
+            <RealmLedger g={g} inspect={inspect} />
+          ) : modal === "log" ? (
+            <section className="campaignLog">{g.diplomacyLog?.length ? [...g.diplomacyLog].reverse().map((entry) => <article key={entry.id}><small>{t("ROUND", "סיבוב")} {entry.round} · {t(entry.kind.toUpperCase(), entry.kind === "betrayal" ? "בגידה" : entry.kind === "honored" ? "כובד" : entry.kind === "proposal" ? "הצעה" : entry.kind === "accepted" ? "התקבל" : "נדחה")}</small><p>{entry.message[l]}</p></article>) : <p>{t("The campaign log is quiet for now.", "יומן המערכה שקט לעת עתה.")}</p>}</section>
+          ) : modal === "diplomacy" ? (
             <DiplomacyModal g={g} update={replace} />
           ) : modal === "order" ? (
             <OrderPicker
               g={g}
               area={sel}
               apply={(id) => {
+                playTabletopCue("order", soundOn);
                 replace(placeOrder(g, sel, id));
                 M("");
               }}
@@ -351,26 +401,28 @@ function Inspector({
   sel,
   select,
   inspect,
+  onClose,
 }: {
   g: GameState;
   sel: string;
   select: (id: string) => void;
   inspect: (h: HouseId) => void;
+  onClose: () => void;
 }) {
   const { l, t, w } = useText(),
     r = territory(sel),
     o = owner(g, r),
     a = g.areas[sel];
   return (
-    <section className="panel inspector">
+    <section className="panel inspector" role="dialog" aria-modal="true" aria-label={`${t("Territory Inspector", "סקירת אזור")}: ${areaName(l, r)}`}>
       <div className="panelHead">
         <h2>
           <ScanEye />
           {t("Territory Inspector", "סקירת אזור")}
         </h2>
-        <span className="online" />
+        <button className="drawerClose" aria-label={t("Close inspector", "סגירת הסוקר")} onClick={onClose}><X size={16}/></button>
       </div>
-      <div className={"vista " + (sel === "winterfell" ? "winter" : "other")}>
+      <div className={"vista " + (sel === "winterfell" ? "winter" : "other")} style={sel === "winterfell" ? { backgroundImage: `linear-gradient(0deg, #171d18ed 0%, #20282239 67%), url("${publicAsset("winterfell.webp")}")` } : undefined}>
         <div className="vistaContent">
           <label>
             {r.type === "land" ? (

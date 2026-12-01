@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { orderSet, type OrderId } from "../engine/planning";
 import type { HouseId, Unit } from "../types/game";
+import { publicAsset } from "../utils/publicAsset";
 export const bannerColors: Record<HouseId, string> = {
   stark: "#7d97aa",
   baratheon: "#d3a63c",
@@ -253,7 +254,7 @@ export function HouseShield({ house }: { house: HouseId }) {
       />
       <path d="M-9-12H9V0Q8 7 0 12Q-8 7-9 0Z" fill="none" stroke="#e8cd92" />
       <image
-        href={`/sigils/${house}.svg`}
+        href={publicAsset(`sigils/${house}.svg`)}
         x="-8"
         y="-10"
         width="16"
@@ -297,7 +298,7 @@ export function OrderPiece({ id, back }: { id: OrderId; back?: HouseId }) {
       />
       {back ? (
         <image
-          href={`/sigils/${back}.svg`}
+          href={publicAsset(`sigils/${back}.svg`)}
           x="9"
           y="8"
           width="22"

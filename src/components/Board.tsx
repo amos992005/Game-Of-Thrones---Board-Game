@@ -23,6 +23,7 @@ import geometry from "../data/geometry.json";
 import { areaName } from "../i18n";
 import type { GameState } from "../types/game";
 import { useText, territory, owner, palette, units } from "./shared";
+import { publicAsset } from "../utils/publicAsset";
 import { ActionAnimationOverlay, ActionBanner, type ActionCue, type ActionSpeed } from "./ActionAnimationOverlay";
 const geo = geometry as Record<
   string,
@@ -77,6 +78,7 @@ export function Board({
   selected,
   onSelect,
   onPreview,
+  onEmpty,
   decision,
   action,
   actionSpeed,
@@ -87,6 +89,7 @@ export function Board({
   actionSpeed: ActionSpeed;
   onActionSpeedChange: (speed: ActionSpeed) => void;
   onPreview: (id: string) => void;
+  onEmpty?: () => void;
   g: GameState;
   selected: string;
   onSelect: (id: string) => void;
@@ -97,7 +100,7 @@ export function Board({
       typeof window !== "undefined" && window.innerWidth < 640 ? 1.7 : 1,
     ),
     [view, V] = useState({ x: 371, y: 355 }),
-    [details, D] = useState(true);
+    [details, D] = useState(false);
   const svg = useRef<SVGSVGElement>(null),
     mapContent = useRef<SVGGElement>(null),
     liveView = useRef(view),
@@ -177,6 +180,7 @@ export function Board({
             "Interactive map of Westeros",
             "מפה אינטראקטיבית של וסטרוז",
           )}
+          onClick={(event) => { if (!(event.target as Element).closest?.(".region")) onEmpty?.(); }}
           viewBox="0 0 850 690"
           onWheel={(e) => {
             e.preventDefault();
@@ -313,7 +317,7 @@ export function Board({
                 </g>
               ))}
             <image
-              href="/relief.webp"
+              href={publicAsset("relief.webp")}
               x="-10"
               y="-10"
               width="770"
@@ -376,7 +380,7 @@ export function Board({
               return (
                 <g
                   key={r.id}
-                  className="region"
+                  className={`region ${decision.areas.length && !live ? "regionDimmed" : ""}`}
                   role="button"
                   tabIndex={0}
                   aria-label={areaName(l, r)}
@@ -445,7 +449,7 @@ export function Board({
                       <PortPiece />
                     ) : (
                       <>
-                        {details && castle && (
+                        {castle && (
                           <use
                             href={"#" + castle + "-piece"}
                             x={-22}
@@ -454,16 +458,11 @@ export function Board({
                             height={castle === "fort" ? 40 : 33}
                           />
                         )}
-                        {details && o && (
+                        {o && (
                           <g
                             transform={`translate(${p.shieldX !== undefined ? p.shieldX - p.x : r.type === "sea" ? unitX - p.x - 37 : castle ? -37 : 0} ${p.shieldY !== undefined ? p.shieldY - p.y : r.type === "sea" ? unitY - p.y - 25 : -25})`}
                           >
                             <HouseShield house={o} />
-                          </g>
-                        )}
-                        {details && (a.garrison || a.neutralForce) > 0 && (
-                          <g transform="translate(24 -26)">
-                            <GarrisonSeal n={a.garrison || a.neutralForce} />
                           </g>
                         )}
                       </>
@@ -513,32 +512,11 @@ export function Board({
                           : name}
                       </text>
                     </g>
-                    {details && (
-                      <>
-                        <g
-                          transform={`translate(${unitX - p.x - resources.length * 8.5} ${unitY - p.y + (r.type === "land" ? 10 : 0)})`}
-                        >
-                          {resources.map((k, i) => (
-                            <use
-                              key={i}
-                              href={"#" + k + "-piece"}
-                              x={i * 17}
-                              width="17"
-                              height="20"
-                            />
-                          ))}
-                        </g>
-                        <g
-                          transform={`translate(${r.type === "land" ? 12 - a.units.length * 11 : unitX - p.x - (a.units.length - 1) * 11} ${r.type === "land" ? (resources.length ? 40 : 14) : unitY - p.y})`}
-                        >
-                          {a.units.map((u, i) => (
-                            <g key={i} transform={`translate(${i * 22} 0)`}>
-                              <UnitPiece type={u.type} house={u.house} />
-                            </g>
-                          ))}
-                        </g>
-                      </>
-                    )}
+                    {details && <g className="resourceMarks" transform={`translate(${unitX - p.x - resources.length * 8.5} ${unitY - p.y + (r.type === "land" ? 10 : 0)})`}>{resources.map((k, i) => <use key={i} href={"#" + k + "-piece"} x={i * 17} width="17" height="20" />)}</g>}
+                    <g transform={`translate(${r.type === "land" ? 12 - a.units.length * 11 : unitX - p.x - (a.units.length - 1) * 11} ${r.type === "land" ? (details && resources.length ? 40 : 14) : unitY - p.y})`}>
+                      {a.units.map((u, i) => <g key={i} transform={`translate(${i * 22} 0)`}><UnitPiece type={u.type} house={u.house} /></g>)}
+                    </g>
+                    {details && (a.garrison || a.neutralForce) > 0 && <g transform="translate(24 -26)"><GarrisonSeal n={a.garrison || a.neutralForce} /></g>}
                     {g.orders[r.id] && (
                       <g
                         transform={`translate(${orderX - p.x} ${orderY - p.y}) scale(.7)`}

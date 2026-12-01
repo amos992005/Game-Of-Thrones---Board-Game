@@ -102,52 +102,16 @@ export function ActionBanner({
   );
 }
 
-export function ActionAnimationOverlay({ cue, speed }: { cue: ActionCue | null; speed: ActionSpeed }) {
+export function ActionAnimationOverlay({ cue }: { cue: ActionCue | null; speed?: ActionSpeed }) {
   if (!cue) return null;
   const start = points[cue.from], end = points[cue.to ?? cue.from] ?? start;
   if (!start || !end) return null;
-  const pathId = `action-path-${cue.id.replace(/[^a-z0-9-]/gi, "")}`;
-  const line = `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
-  const duration = speed === "fast" ? "0.42s" : "0.95s";
-  const midX = (start.x + end.x) / 2, midY = (start.y + end.y) / 2;
+  const marker = `arrow-${cue.id.replace(/[^a-z0-9-]/gi, "")}`;
   return (
-    <g className={`mapActionFx mapAction-${cue.kind} ${speed === "fast" ? "mapActionFast" : ""}`} pointerEvents="none">
-      <defs>
-        <path id={pathId} d={line} />
-        <marker id={`${pathId}-arrow`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0 0L10 5L0 10z" fill="currentColor" />
-        </marker>
-      </defs>
-      {cue.kind === "march" || cue.kind === "combat" ? (
-        <>
-          <path d={line} className="marchGlow" markerEnd={`url(#${pathId}-arrow)`} />
-          <text className="movingUnit" fontSize="22">
-            <textPath href={`#${pathId}`} startOffset="0%">♟<animate attributeName="startOffset" from="0%" to="100%" dur={duration} fill="freeze" /></textPath>
-          </text>
-          <circle cx={end.x} cy={end.y} r="25" className="destinationPulse" />
-          {cue.kind === "combat" && <text x={end.x} y={end.y} className="clashGlyph" textAnchor="middle">⚔</text>}
-        </>
-      ) : cue.kind === "raid" ? (
-        <>
-          <path d={line} className="raidSlash" />
-          <g transform={`translate(${end.x + 30} ${end.y + 2})`} className="shatterOrderToken">
-            <circle r="15" />
-            <path d="M-7 -5L7 5M7 -5L-7 5" />
-          </g>
-          <text x={end.x} y={end.y} className="raidBurst" textAnchor="middle">💥</text>
-        </>
-      ) : cue.kind === "power" ? (
-        <>
-          <circle cx={start.x} cy={start.y} r="26" className="powerPulse" />
-          <text x={start.x} y={start.y - 25} className="floatingPower" textAnchor="middle">+{cue.amount ?? 0} 👑</text>
-        </>
-      ) : (
-        <>
-          <circle cx={end.x} cy={end.y} r="27" className="destinationPulse musterPulse" />
-          <text x={end.x} y={end.y - 28} className="musterGlyph" textAnchor="middle">🛡️ +{cue.unit === "ship" ? "🚢" : cue.unit === "knight" ? "♞" : cue.unit === "siege-engine" ? "⚔" : "✚"}</text>
-        </>
-      )}
-      <text x={midX} y={midY - 20} className="actionFxLabel" textAnchor="middle">{cue.kind === "raid" ? "RAID" : cue.kind === "combat" ? "CLASH" : cue.kind.toUpperCase()}</text>
+    <g className={`mapActionFx mapAction-${cue.kind}`} pointerEvents="none" aria-hidden="true">
+      <defs><marker id={marker} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#29311f" /></marker></defs>
+      {cue.to && cue.to !== cue.from && <path d={`M${start.x},${start.y} L${end.x},${end.y}`} fill="none" stroke="#202b20" strokeWidth="3" strokeDasharray="7 5" markerEnd={`url(#${marker})`} />}
+      <circle cx={end.x} cy={end.y} r="24" fill="none" stroke="#9c742f" strokeWidth="3" />
     </g>
   );
 }

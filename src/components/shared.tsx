@@ -3,6 +3,7 @@ import { housesData } from "../data/housesData";
 import { mapData } from "../data/mapData";
 import type { HouseId } from "../types/game";
 import { word, type Lang } from "../i18n";
+import { publicAsset } from "../utils/publicAsset";
 export const Locale = createContext<Lang>("en");
 export function useText() {
   const l = useContext(Locale);
@@ -40,7 +41,7 @@ export function Sigil({ id, size = 26 }: { id: HouseId; size?: number }) {
         height: size,
         flexShrink: 0,
         background: palette[id],
-        mask: `url(/sigils/${id}.svg) center / contain no-repeat`,
+        mask: `url(${publicAsset(`sigils/${id}.svg`)}) center / contain no-repeat`,
       }}
     />
   );

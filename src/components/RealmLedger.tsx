@@ -4,6 +4,7 @@ import { order, Sigil, useText, victory } from "./shared";
 import { armyLimits } from "../data/westerosData";
 import { starLimits } from "../engine/planning";
 import type { GameState, HouseId } from "../types/game";
+import { publicAsset } from "../utils/publicAsset";
 export function RealmLedger({
   g,
   inspect,
@@ -18,7 +19,7 @@ export function RealmLedger({
       <div className="ledgerTop">
         <label>{t("ROYAL REGISTER", "מרשם מלכותי")}</label>
         <h2>{t("Realm tracks", "מדדי הממלכה")}</h2>
-        <img alt="" src="/heraldry/spiked-dragon-head.svg" />
+        <img alt="" src={publicAsset("heraldry/spiked-dragon-head.svg")} />
       </div>
       <div className="ledgerTabs">
         {[
@@ -38,9 +39,7 @@ export function RealmLedger({
                 <div className="rankTitle">
                   <img
                     src={
-                      "/heraldry/" +
-                      ["stone-throne", "diamond-hilt", "raven"][i] +
-                      ".svg"
+                      publicAsset(`heraldry/${["stone-throne", "diamond-hilt", "raven"][i]}.svg`)
                     }
                     alt=""
                   />

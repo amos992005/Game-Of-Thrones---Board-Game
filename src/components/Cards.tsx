@@ -6,6 +6,7 @@ import { cardName, ability } from "../i18n";
 import { useText } from "./shared";
 import { bannerColors } from "./BoardPieces";
 import { EventArt, HousePortrait } from "./CardArt";
+import { publicAsset } from "../utils/publicAsset";
 
 const deckArt = {
   I: "stone-throne",
@@ -72,7 +73,7 @@ function EventFace({ c, deck }: { c: EventCard; deck: DeckId }) {
         {deck !== "wildling" && (
           <img
             className="eventSigil"
-            src={`/heraldry/${deckArt[deck]}.svg`}
+            src={publicAsset(`heraldry/${deckArt[deck]}.svg`)}
             alt=""
           />
         )}
@@ -87,7 +88,7 @@ function EventFace({ c, deck }: { c: EventCard; deck: DeckId }) {
               "סמל פראים אחד מקדם את האיום ב־2",
             )}
           >
-            <img src="/heraldry/mammoth.svg" alt="+2" />
+            <img src={publicAsset("heraldry/mammoth.svg")} alt="+2" />
           </span>
         )}
       </div>
@@ -164,7 +165,7 @@ export function EventReveal({
             </div>
           ))}
           <div className="effect iconRule">
-            <img src="/heraldry/mammoth.svg" alt="" />
+            <img src={publicAsset("heraldry/mammoth.svg")} alt="" />
             <p>
               {t(
                 "One Wildling icon advances the threat marker by 2. At 12 the wildlings attack.",
@@ -181,7 +182,7 @@ export function EventReveal({
           </div>
           {"wildlingIcons" in card && card.wildlingIcons === 1 && (
             <div className="effect iconRule">
-              <img src="/heraldry/mammoth.svg" alt="" />
+              <img src={publicAsset("heraldry/mammoth.svg")} alt="" />
               <p>
                 {t(
                   "This card also advances the wildling threat by 2.",

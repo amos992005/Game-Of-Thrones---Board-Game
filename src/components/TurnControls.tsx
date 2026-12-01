@@ -27,8 +27,57 @@ import { territory, useText } from "./shared";
 import type { OrderId } from "../engine/planning";
 import { EventArt } from "./CardArt";
 import { CombatModal } from "./CombatModal";
+import { autoResolveCombat, combatNeedsHumanInput } from "../engine/combat";
 import { VictoryModal } from "./VictoryModal";
 import type { ActionCue } from "./ActionAnimationOverlay";
+
+export function fastForwardBotActions(initial: GameState): GameState {
+  let g = initial;
+  for (let i = 0; i < 160; i++) {
+    if (g.phase === "combat") {
+      if (combatNeedsHumanInput(g)) break;
+      const resolved = autoResolveCombat(g);
+      if (resolved === g) break;
+      g = resolved;
+      continue;
+    }
+    if (g.phase === "raids") {
+      const entry = pendingOrders(g, "raid")[0];
+      if (!entry) { g = advanceActionStep(g); continue; }
+      const [from] = entry, actor = g.orderOwners?.[from];
+      if (!actor || actor === g.player) break;
+      const targets = raidTargets(g, from), target = chooseRaidTarget(g, actor, targets);
+      const touchesPlayer = !!target && g.orderOwners?.[target] === g.player;
+      g = resolveRaid(g, from, target);
+      if (touchesPlayer) {
+        g = { ...g, decisionAnnouncement: { en: `${actor} raided your ${target} order. Review the board before continuing.`, he: `בית ${actor} פשט על הפקודה שלכם באזור ${target}. בדקו את הלוח לפני ההמשך.` } };
+        break;
+      }
+      continue;
+    }
+    if (g.phase === "marches") {
+      const entry = pendingOrders(g, "march")[0];
+      if (!entry) { g = advanceActionStep(g); continue; }
+      const [from] = entry, actor = g.orderOwners?.[from];
+      if (!actor || actor === g.player) break;
+      g = resolveBotMarch(g, from);
+      if (g.phase === "combat" && combatNeedsHumanInput(g)) break;
+      continue;
+    }
+    if (g.phase === "power") {
+      const entry = pendingOrders(g, "powerOrder")[0];
+      if (!entry) { g = advanceActionStep(g); continue; }
+      const [from] = entry, actor = g.orderOwners?.[from];
+      if (!actor || actor === g.player) break;
+      const decision = choosePowerDecision(g, actor, from);
+      try { g = resolvePower(g, from, decision.choice, decision.choice === "muster" ? decision.unit : undefined, decision.choice === "muster" ? decision.count : 1, decision.choice === "muster" ? decision.destination : undefined); }
+      catch { g = resolvePower(g, from); }
+      continue;
+    }
+    break;
+  }
+  return g;
+}
 
 export function TurnControls({
   g,
@@ -232,11 +281,12 @@ export function TurnControls({
           `${area(from)} resolves next for ${actor ? w(actor) : "?"}.`,
           `${area(from)} נפתר/ת כעת עבור הבית הבא.`,
         ),
-        <button onClick={() => update(resolveRaid(g, from, target), { kind: "raid", house: actor ?? g.player, from, to: target })}>
-          {target
-            ? t("Resolve bot raid", "פתרו פשיטת בוט")
-            : t("Pass bot raid", "דלגו על פשיטת הבוט")}
-        </button>,
+        <>
+          <button onClick={() => update(resolveRaid(g, from, target), { kind: "raid", house: actor ?? g.player, from, to: target })}>
+            {target ? t("Resolve bot raid", "פתרו פשיטת בוט") : t("Pass bot raid", "דלגו על פשיטת הבוט")}
+          </button>
+          <button className="fastForwardButton" onClick={() => update(fastForwardBotActions(g))}>{t("⏭ Skip / Fast-forward Bots", "⏭ דלג על תור הבוטים / הרץ מהר")}</button>
+        </>,
       );
     }
     const targets = raidTargets(g, from);
@@ -281,9 +331,10 @@ export function TurnControls({
           `${area(from)} has a bot March order.`,
           `${area(from)} עם פקודת צעדה של בוט.`,
         ),
-        <button onClick={() => update(resolveBotMarch(g, from))}>
-          {t("Resolve bot march", "פתרו צעדת בוט")}
-        </button>,
+        <>
+          <button onClick={() => update(resolveBotMarch(g, from))}>{t("Resolve bot march", "פתרו צעדת בוט")}</button>
+          <button className="fastForwardButton" onClick={() => update(fastForwardBotActions(g))}>{t("⏭ Skip / Fast-forward Bots", "⏭ דלג על תור הבוטים / הרץ מהר")}</button>
+        </>,
       );
     const unitKinds: Unit[] = ["footman", "knight", "ship", "siege-engine"];
     const counts = Object.fromEntries(
@@ -408,17 +459,16 @@ export function TurnControls({
           `${area(from)} resolves for a bot.`,
           `${area(from)} נפתר/ת עבור בוט.`,
         ),
-        <button onClick={() => {
-          if (!actor) return;
-          const decision = choosePowerDecision(g, actor, from);
-          try {
-            update(resolvePower(g, from, decision.choice, decision.choice === "muster" ? decision.unit : undefined, decision.choice === "muster" ? decision.count : 1, decision.choice === "muster" ? decision.destination : undefined));
-          } catch {
-            update(resolvePower(g, from));
-          }
-        }}>
-          {t("Resolve bot order", "פתרו פקודת בוט")}
-        </button>,
+        <>
+          <button onClick={() => {
+            if (!actor) return;
+            const decision = choosePowerDecision(g, actor, from);
+            try {
+              update(resolvePower(g, from, decision.choice, decision.choice === "muster" ? decision.unit : undefined, decision.choice === "muster" ? decision.count : 1, decision.choice === "muster" ? decision.destination : undefined));
+            } catch { update(resolvePower(g, from)); }
+          }}>{t("Resolve bot order", "פתרו פקודת בוט")}</button>
+          <button className="fastForwardButton" onClick={() => update(fastForwardBotActions(g))}>{t("⏭ Skip / Fast-forward Bots", "⏭ דלג על תור הבוטים / הרץ מהר")}</button>
+        </>,
       );
     return box(
       t("CONSOLIDATE POWER", "ביסוס כוח"),
